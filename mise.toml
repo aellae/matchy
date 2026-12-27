@@ -74,6 +74,10 @@ depends = ["deps:web"]
 dir = "web"
 run = "npm run dev"
 
+[tasks.art]
+description = "Cut the client's pictures out of the painted frames"
+run = "go run ./art/export"
+
 [tasks.build]
 description = "Build the client"
 depends = ["deps:web"]

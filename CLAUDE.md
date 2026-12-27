@@ -88,7 +88,7 @@ Our interpretation, where the subject is silent:
 
 ## Design
 
-`Untitled_Artwork.gif`, painted by the user, is the only source for the look. Its separate frames are in `art/frames`. When something isn't covered here, look at its frames, not at other dating apps. `download.png` is someone else's picture, kept only as a reference: don't copy from it or ship it.
+`Untitled_Artwork.gif`, painted by the user, is the source for the look, together with the portraits in `Untitled_Artwork 2.png`. Its separate frames are in `art/frames`. When something isn't covered here, look at its frames, not at other dating apps. `download.png` is someone else's picture, kept only as a reference: don't copy from it or ship it.
 
 ### The animation
 
@@ -141,13 +141,15 @@ The two fills and two line colours are the exact paint values from the Procreate
 
 - The lettering of the logo is a drawing: use the painted logo, never a font that imitates it. Its alt text is "Matchy".
 - Tailwind holds the tokens above as its theme, with its default colours removed so nothing off-palette slips in. Painted shapes, brush lines and animations are CSS in `web/src/mochi`, not long class lists.
-- Headings: Mali. Everything else: Nunito. Both are open-licensed and served by us, not by Google.
+- Reuse what is in `web/src/components` and `web/src/mochi` before adding anything. Add new parts to `web/src/pages/Design.tsx`, which exists only in development at `/design`.
+- Headings: Mali. Everything else: Nunito. Both are open-licensed and served by us, not by Google. Mali is our repaired copy in `web/src/styles/fonts`: the published file makes Firefox log a warning on every page. Only weight 700 is included.
 - Sentence case. Short, warm, plain words. The mochi can be playful; errors, consent, blocking and reporting are always serious and clear.
 
 ### Motion
 
 - Movement is squash and stretch: things flatten when they land and stretch when they leave. Animate `transform` and `opacity` only.
 - The full match animation plays once, when a match happens, and can be skipped. Small reactions take under 300 ms.
+- `Story` plays the full animation, forwards or backwards, and already respects reduced motion. Show what happened in words next to it, and let people move on before it ends.
 - Never loop the full animation in the interface. Loading may repeat the short bounce from frames 4–5.
 - With `prefers-reduced-motion`, show frame 23 for the logo and frame 14 for a match, without movement.
 
@@ -155,12 +157,13 @@ The two fills and two line colours are the exact paint values from the Procreate
 
 - Don't ship the GIF in the app: it is 2.3 MB, and its background is opaque and made of four near-black shades in alternating lines. It would show as a box on any surface.
 - Use `art/frames/frame-01.png` to `frame-23.png`: the original layers with real transparency, numbered like the GIF frames. All share the full 2056×1640 canvas, so they line up when animated.
-- The frames were decoded from `Untitled_Artwork.procreate`, which the user keeps outside the project. Treat them as masters: never edit them. Write cropped, resized app versions to `web/src/mochi`, with a script so they can be made again.
+- The frames were decoded from `Untitled_Artwork.procreate`, which the user keeps outside the project. Treat them as masters: never edit them. `art/export` cuts, resizes and tidies the versions the app uses. After changing it, run `mise run art`; never edit its output by hand.
 - Both mochi are on the same layer, but in frames 2–9 they don't touch and can be cropped apart. Each part of the logo appears one frame at a time, in frames 16–23.
 - Frame 0 of the GIF is a leftover palette square, not part of the story. It isn't exported.
-- Demo portraits are made by the seed from those exports, varying pose, eyes, cheeks and background. They stay in the painted palette.
+- `Untitled_Artwork 2.png`, also painted by the user, has ten round mochi in ten colours. Use them as portraits: for profiles without a picture, and for the demo profiles, varying the portrait, tilt and background. `art/export` cuts them out of their opaque background.
+- The ten colours belong to portraits only. The interface keeps the palette above, and a portrait's colour never stands for a gender.
 - Don't redraw or "improve" the characters or the logo without asking. New poses need the user's approval.
-- Keep `Untitled_Artwork.gif` unchanged at the project root. The README uses it.
+- Keep `Untitled_Artwork.gif` and `Untitled_Artwork 2.png` unchanged at the project root: the README uses the first, `art/export` the second.
 
 ## Bonus notes
 

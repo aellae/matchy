@@ -10,17 +10,11 @@ const expectFrame = () => {
   for (const role of ['banner', 'main', 'contentinfo']) expect(screen.getByRole(role)).toBeInTheDocument()
 }
 
-test('the home page reports a working server', async () => {
-  vi.stubGlobal('fetch', vi.fn(async () => new Response('{"status":"ok"}')))
+test('the home page has a title and the frame', () => {
   open('/')
-  expect(await screen.findByText('Everything is connected.')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Two mochi, one heart')
+  expect(screen.getByRole('link', { name: 'Matchy' })).toHaveAttribute('href', '/')
   expectFrame()
-})
-
-test('the home page shows why the server is unavailable', async () => {
-  vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":{"code":"unavailable","message":"Napping."}}', { status: 503 })))
-  open('/')
-  expect(await screen.findByText('Napping.')).toBeInTheDocument()
 })
 
 test('an unknown address gets a page of its own', () => {

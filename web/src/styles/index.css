@@ -1,8 +1,13 @@
 @import 'tailwindcss';
+@import './fonts/mali.css';
+@import '@fontsource-variable/nunito';
+@import '../mochi/mochi.css';
 
 /* The painted palette is the only one: Tailwind's own colours are removed. */
 @theme {
   --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
   --color-night: #080607;
   --color-night-raised: #161214;
   --color-night-high: #221c1f;
@@ -12,12 +17,30 @@
   --color-sakura-line: #dd71a6;
   --color-rice: #f4eef1;
   --color-rice-dim: #b3a6ad;
+
+  --font-*: initial;
+  --font-title: 'Mali', 'Comic Sans MS', cursive;
+  --font-text: 'Nunito Variable', ui-rounded, system-ui, sans-serif;
+
+  /* Flat paint on black: no shadows or blurs. */
+  --shadow-*: initial;
+  --drop-shadow-*: initial;
+  --blur-*: initial;
 }
 
 @layer base {
   body {
     background: var(--color-night);
     color: var(--color-rice);
+    font-family: var(--font-text);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-title);
+    font-weight: 700;
+    text-wrap: balance;
   }
 
   :focus-visible {

@@ -8,7 +8,7 @@ A dating website where two mochi meet, squish together and become a heart. Peopl
 
 This is the 42 school project **Web Matcha**, based on version 6.2 of the subject ([en.subject.pdf](en.subject.pdf)). It covers the whole mandatory part and all five bonuses.
 
-> **Status:** step 1 of 15 is done. The server, database, client and tests run, but the site is still one placeholder page. The rest of this document describes the finished project, and the [roadmap](#roadmap) shows what works.
+> **Status:** steps 1 and 2 of 15 are done: the foundations and the design system. The site has a landing page, but no accounts yet. The rest of this document describes the finished project, and the [roadmap](#roadmap) shows what works.
 
 ## Contents
 
@@ -77,9 +77,10 @@ Without mise, `docker compose up --build` starts the same stack.
 | `mise run seed` | From step 5: adds 600 demo profiles, above the 500 the subject requires |
 | `mise run test` | Go and client tests, on a throwaway PostgreSQL database |
 | `mise run e2e` | Browser tests in Chrome and Firefox |
+| `mise run art` | Cuts the pictures the client uses out of the painted frames |
 | `mise run lint` | golangci-lint, ESLint and type checks |
 
-Demo profiles use mochi portraits generated from the painted characters, never photos of real people. Their shared password is public, so never seed a real deployment.
+Demo profiles use portraits made from ten painted mochi, never photos of real people. Their shared password is public, so never seed a real deployment.
 
 ### Environment variables
 
@@ -151,6 +152,7 @@ internal/adapter/
 internal/platform/    configuration, logging, password hashing
 migrations/           numbered SQL files
 art/frames/           the painted animation, one transparent picture per frame
+art/export/           cuts the client's pictures out of those frames
 web/src/
   pages/              one folder per page
   components/         shared interface parts
@@ -221,7 +223,7 @@ A dating profile reveals sexual orientation and location, so:
 
 ## Design
 
-Everything follows the hand-painted animation at the top of this page. It is also the story of the app:
+Everything follows the hand-painted animation at the top of this page. While `mise run dev` is running, <http://localhost:5173/design> shows every component; the finished site doesn't include that page. It is also the story of the app:
 
 | In the painting | In the app |
 | --- | --- |
@@ -250,7 +252,7 @@ A box is ticked only when the feature works and is tested.
 ### Mandatory
 
 - [x] **1. Foundations:** Docker, Go server, React client, database migrations, error handling, test setup
-- [ ] **2. Design system:** tokens, painted assets, header, main section, footer, basic components
+- [x] **2. Design system:** tokens, painted assets, header, main section, footer, basic components
 - [ ] **3. Accounts:** registration, email confirmation, sign-in, reset, sign-out
 - [ ] **4. Profile:** details, tags, pictures, location by consent or by hand
 - [ ] **5. Demo data:** 600 profiles
@@ -270,4 +272,4 @@ A box is ticked only when the feature works and is tested.
 
 ## Credits
 
-Logo, characters and animation painted by the author of this project.
+Logo, characters and animation painted by the author of this project. Fonts: [Mali](https://github.com/cadsondemak/Mali) and [Nunito](https://github.com/googlefonts/nunito), both under the SIL Open Font License.
