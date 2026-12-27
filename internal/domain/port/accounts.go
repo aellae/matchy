@@ -20,8 +20,9 @@ type Purpose string
 
 // The purposes of an emailed link.
 const (
-	PurposeConfirm Purpose = "confirm"
-	PurposeReset   Purpose = "reset"
+	PurposeConfirm     Purpose = "confirm"
+	PurposeReset       Purpose = "reset"
+	PurposeChangeEmail Purpose = "change-email"
 )
 
 // Secret is the stored side of a random token: only its hash and end date.
@@ -52,6 +53,13 @@ type Accounts interface {
 	// session. The link proved the email address, so it confirms that too.
 	ResetPassword(ctx context.Context, hash []byte, passwordHash string, now time.Time) error
 
+	Rename(ctx context.Context, accountID, firstName, lastName string) error
+	// AskNewEmail stores a new address with the link that will confirm it.
+	AskNewEmail(ctx context.Context, accountID, email string, link Secret) error
+	// ChangeEmail uses up such a link and returns the account as it was before.
+	// It returns ErrEmailTaken if someone else got the address first.
+	ChangeEmail(ctx context.Context, hash []byte, now time.Time) (domain.Account, error)
+
 	// RemoveExpired deletes old sessions and links, and accounts that nobody
 	// confirmed since the given time.
 	RemoveExpired(ctx context.Context, now, unconfirmedSince time.Time) error
@@ -63,6 +71,10 @@ type Mailer interface {
 	Confirm(to domain.Account, token string)
 	AlreadyRegistered(to domain.Account)
 	ResetPassword(to domain.Account, token string)
+	// ConfirmNewEmail goes to the new address in to.Email.
+	ConfirmNewEmail(to domain.Account, token string)
+	// EmailChanged goes to the old address in to.Email.
+	EmailChanged(to domain.Account)
 }
 
 // Passwords hashes passwords.

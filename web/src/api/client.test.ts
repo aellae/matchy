@@ -23,6 +23,13 @@ test('sends a body as JSON', async () => {
   )
 })
 
+test('sends a file as it is', async () => {
+  answer(200, '{}')
+  const body = new Blob(['x'], { type: 'image/png' })
+  await api('/x', { method: 'POST', body })
+  expect(fetch).toHaveBeenCalledWith('/api/x', expect.objectContaining({ body, headers: {} }))
+})
+
 test('keeps the message and the fields of an error', async () => {
   answer(422, '{"error":{"code":"invalid","message":"Look again.","fields":{"email":"Missing."}}}')
   const error = await api('/x').catch((e: unknown) => e)

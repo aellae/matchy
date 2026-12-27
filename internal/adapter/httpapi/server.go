@@ -21,6 +21,7 @@ type Options struct {
 	// BaseURL is the public address. Only pages from there may change things.
 	BaseURL  string
 	Accounts *usecase.Accounts
+	Profiles *usecase.Profiles
 	Now      func() time.Time
 	// Web holds the built client, with index.html at its root.
 	Web fs.FS
@@ -33,6 +34,8 @@ type server struct {
 	baseURL  string
 	https    bool
 	accounts *usecase.Accounts
+	profiles *usecase.Profiles
+	now      func() time.Time
 	limits   limits
 	web      fs.FS
 	ping     func(context.Context) error
@@ -43,7 +46,7 @@ type server struct {
 func New(o Options) http.Handler {
 	s := &server{
 		log: o.Log, baseURL: o.BaseURL, https: strings.HasPrefix(o.BaseURL, "https://"),
-		accounts: o.Accounts, limits: newLimits(o.Now), web: o.Web, ping: o.Ping, mux: http.NewServeMux(),
+		accounts: o.Accounts, profiles: o.Profiles, now: o.Now, limits: newLimits(o.Now), web: o.Web, ping: o.Ping, mux: http.NewServeMux(),
 	}
 	for pattern, h := range map[string]handler{
 		"GET /api/health":                 s.health,
@@ -55,6 +58,20 @@ func New(o Options) http.Handler {
 		"POST /api/accounts/confirmation": s.resendConfirmation,
 		"POST /api/password/forgotten":    s.forgotPassword,
 		"POST /api/password":              s.resetPassword,
+		"POST /api/email/confirm":         s.changeEmail,
+
+		"GET /api/profile":                  s.signedIn(s.sendProfile),
+		"PUT /api/profile":                  s.signedIn(s.saveDetails),
+		"PUT /api/profile/name":             s.signedIn(s.rename),
+		"POST /api/profile/email":           s.signedIn(s.askNewEmail),
+		"PUT /api/profile/location":         s.signedIn(s.setLocation),
+		"DELETE /api/profile/location":      s.signedIn(s.removeLocation),
+		"POST /api/profile/photos":          s.signedIn(s.addPhoto),
+		"DELETE /api/profile/photos/{id}":   s.changePhoto(s.profiles.RemovePhoto),
+		"PUT /api/profile/photos/{id}/main": s.changePhoto(s.profiles.SetMainPhoto),
+		"GET /api/photos/{id}":              s.signedIn(s.photo),
+		"GET /api/tags":                     s.signedIn(s.searchTags),
+		"GET /api/places":                   s.signedIn(s.searchPlaces),
 	} {
 		s.mux.Handle(pattern, s.handle(h))
 	}

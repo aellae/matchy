@@ -47,8 +47,16 @@ func (s Accounts) Create(ctx context.Context, a domain.Account, confirm port.Sec
 		if err != nil {
 			return err
 		}
+		if _, err := tx.Exec(ctx, `INSERT INTO profiles (user_id) VALUES ($1)`, id); err != nil {
+			return err
+		}
 		return replaceLink(ctx, tx, id, port.PurposeConfirm, confirm)
 	})
+	return taken(err)
+}
+
+// taken recognises the errors of a username or email that is already in use.
+func taken(err error) error {
 	var conflict *pgconn.PgError
 	if errors.As(err, &conflict) {
 		switch conflict.ConstraintName {
@@ -165,4 +173,49 @@ func (s Accounts) RemoveExpired(ctx context.Context, now, unconfirmedSince time.
 		_, err := tx.Exec(ctx, `DELETE FROM users WHERE confirmed_at IS NULL AND created_at < $1`, unconfirmedSince)
 		return err
 	})
+}
+
+// Rename implements port.Accounts.
+func (s Accounts) Rename(ctx context.Context, accountID, firstName, lastName string) error {
+	_, err := s.Pool.Exec(ctx, `UPDATE users SET first_name = $2, last_name = $3 WHERE id = $1`, accountID, firstName, lastName)
+	return err
+}
+
+// AskNewEmail implements port.Accounts.
+func (s Accounts) AskNewEmail(ctx context.Context, accountID, email string, link port.Secret) error {
+	_, err := s.Pool.Exec(ctx, `
+		INSERT INTO email_tokens (token_hash, user_id, purpose, expires_at, new_email) VALUES ($1, $2, $3, $4, $5)
+		ON CONFLICT (user_id, purpose) DO UPDATE SET token_hash = EXCLUDED.token_hash,
+			expires_at = EXCLUDED.expires_at, new_email = EXCLUDED.new_email`,
+		link.Hash, accountID, port.PurposeChangeEmail, link.Expires, email)
+	return err
+}
+
+// ChangeEmail implements port.Accounts.
+func (s Accounts) ChangeEmail(ctx context.Context, hash []byte, now time.Time) (domain.Account, error) {
+	before, err := s.ByLink(ctx, port.PurposeChangeEmail, hash, now)
+	if err != nil {
+		return before, err
+	}
+	err = pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
+		var id, email string
+		err := tx.QueryRow(ctx, `DELETE FROM email_tokens WHERE token_hash = $1 AND purpose = $2 AND expires_at > $3
+			RETURNING user_id::text, new_email::text`, hash, port.PurposeChangeEmail, now).Scan(&id, &email)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errNoAccount
+		}
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM users WHERE email = $1 AND confirmed_at IS NULL`, email); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE users SET email = $2 WHERE id = $1`, id, email); err != nil {
+			return err
+		}
+		// A reset link in the old mailbox must stop working too.
+		_, err = tx.Exec(ctx, `DELETE FROM email_tokens WHERE user_id = $1`, id)
+		return err
+	})
+	return before, taken(err)
 }

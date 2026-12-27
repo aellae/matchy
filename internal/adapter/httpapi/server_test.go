@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"matchy/internal/domain"
+	"matchy/internal/usecase"
 )
 
 const testURL = "https://matchy.example"
@@ -30,7 +31,9 @@ func newFixture(ping error) fixture {
 		Log:     slog.New(slog.NewTextHandler(logs, nil)),
 		BaseURL: testURL,
 		Now:     time.Now,
-		Ping:    func(context.Context) error { return ping },
+		// The routes only need them to exist.
+		Accounts: &usecase.Accounts{}, Profiles: &usecase.Profiles{},
+		Ping: func(context.Context) error { return ping },
 		Web: fstest.MapFS{
 			"index.html":    {Data: []byte("<title>Matchy</title>")},
 			"assets/app.js": {Data: []byte("1")},

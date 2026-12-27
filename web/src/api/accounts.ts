@@ -24,3 +24,4 @@ export const resendConfirmation = (email: string) =>
 export const forgotPassword = (email: string) => api<void>('/password/forgotten', { method: 'POST', body: { email } })
 export const resetPassword = (token: string, password: string) =>
   api<void>('/password', { method: 'POST', body: { token, password } })
+export const confirmNewEmail = (token: string) => api<void>('/email/confirm', { method: 'POST', body: { token } })

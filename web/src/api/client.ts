@@ -40,10 +40,11 @@ export async function api<T>(path: string, { method = 'GET', body, signal }: Opt
       method,
       signal,
       headers: {
-        ...(body !== undefined && { 'Content-Type': 'application/json' }),
+        // A file names its own type.
+        ...(body !== undefined && !(body instanceof Blob) && { 'Content-Type': 'application/json' }),
         ...(method !== 'GET' && csrfToken && { 'X-CSRF-Token': csrfToken }),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || body instanceof Blob ? body : JSON.stringify(body),
     })
     status = response.status
     text = await response.text()

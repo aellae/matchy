@@ -19,9 +19,11 @@ import (
 
 	"matchy/internal/adapter/httpapi"
 	"matchy/internal/adapter/mailer"
+	"matchy/internal/adapter/photos"
 	"matchy/internal/adapter/postgres"
 	"matchy/internal/platform/config"
 	"matchy/internal/platform/password"
+	"matchy/internal/platform/placedata"
 	"matchy/internal/platform/wordlist"
 	"matchy/internal/usecase"
 	"matchy/migrations"
@@ -80,12 +82,17 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		Store: postgres.Accounts{Pool: pool}, Mail: mail, Passwords: password.New(),
 		Common: words.Contains, Now: time.Now,
 	}
+	files, err := photos.New(cfg.UploadDir)
+	if err != nil {
+		return fmt.Errorf("opening UPLOAD_DIR: %w", err)
+	}
+	profiles := &usecase.Profiles{Store: postgres.Profiles{Pool: pool}, Files: files, Now: time.Now, Log: log}
 	go cleanUp(ctx, accounts, log)
 
 	srv := &http.Server{
 		Addr: fmt.Sprintf(":%d", cfg.Port),
 		Handler: httpapi.New(httpapi.Options{
-			Log: log, BaseURL: cfg.BaseURL, Accounts: accounts, Now: time.Now,
+			Log: log, BaseURL: cfg.BaseURL, Accounts: accounts, Profiles: profiles, Now: time.Now,
 			Web: os.DirFS(cfg.WebDir), Ping: pool.Ping,
 		}),
 		// Slow or idle connections must not pile up.
@@ -140,7 +147,11 @@ func migrate(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	log.Info("database is up to date", "applied", n)
+	loaded, err := postgres.LoadPlaces(ctx, pool, placedata.Load)
+	if err != nil {
+		return err
+	}
+	log.Info("database is up to date", "applied", n, "places added", loaded)
 	return nil
 }
 

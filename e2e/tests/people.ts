@@ -47,3 +47,13 @@ export async function signIn(page: Page, username: string, secret = password) {
   await page.getByLabel('Password', { exact: true }).fill(secret)
   await page.getByRole('main').getByRole('button', { name: 'Sign in' }).click()
 }
+
+/** Joins, confirms the address and signs in. */
+export async function enter(page: Page, username: string) {
+  await join(page, username)
+  await page.goto(await linkFromMail(page, `${username}@example.com`, 'Confirm your email address'))
+  await page.getByRole('button', { name: 'Confirm my address' }).click()
+  await expect(page.getByRole('heading', { name: 'You’re in!' })).toBeVisible()
+  await signIn(page, username)
+  await expect(page.getByRole('heading', { name: 'Hi, Momo!' })).toBeVisible()
+}

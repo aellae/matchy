@@ -3,6 +3,7 @@ module matchy
 go 1.27
 
 require (
+	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.14.1
 	github.com/pressly/goose/v3 v3.30.2
 	golang.org/x/crypto v0.62.0

@@ -8,7 +8,7 @@ A dating website where two mochi meet, squish together and become a heart. Peopl
 
 This is the 42 school project **Web Matcha**, based on version 6.2 of the subject ([en.subject.pdf](en.subject.pdf)). It covers the whole mandatory part and all five bonuses.
 
-> **Status:** steps 1 to 3 of 15 are done: the foundations, the design system and accounts. You can join, confirm your email, sign in, reset your password and sign out. Profiles come next. The rest of this document describes the finished project, and the [roadmap](#roadmap) shows what works.
+> **Status:** steps 1 to 4 of 15 are done: the foundations, the design system, accounts and profiles. You can join, sign in and fill in your own profile with pictures, interests and a location. Demo profiles come next, and nobody can browse yet. The rest of this document describes the finished project, and the [roadmap](#roadmap) shows what works.
 
 ## Contents
 
@@ -93,7 +93,7 @@ Variables marked with a step are added when that step is built.
 | `POSTGRES_PASSWORD` | none | Password of the Docker database |
 | `DATABASE_URL` | none | PostgreSQL connection outside Docker, with the same password |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
-| `UPLOAD_DIR` | `./data/uploads` | Step 4. Pictures, outside the public folder |
+| `UPLOAD_DIR` | `./data/uploads` | Pictures, outside the public folder. In Docker they live in a volume |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | the mail catcher | Outgoing email. Inside Docker, `DOCKER_SMTP_HOST` and `DOCKER_SMTP_PORT` replace the first two |
 | `MAIL_FROM` | `Matchy <no-reply@matchy.local>` | Sender |
 | `OAUTH_42_ID`, `OAUTH_42_SECRET` | empty | Bonus, step 11. Empty hides the button |
@@ -254,7 +254,7 @@ A box is ticked only when the feature works and is tested.
 - [x] **1. Foundations:** Docker, Go server, React client, database migrations, error handling, test setup
 - [x] **2. Design system:** tokens, painted assets, header, main section, footer, basic components
 - [x] **3. Accounts:** registration, email confirmation, sign-in, reset, sign-out
-- [ ] **4. Profile:** details, tags, pictures, location by consent or by hand
+- [x] **4. Profile:** details, tags, pictures, location by consent or by hand
 - [ ] **5. Demo data:** 600 profiles
 - [ ] **6. Browsing and search:** matching, sorting, filters
 - [ ] **7. Profile view:** visits, squishes, fame, online status, reports, blocks
@@ -272,4 +272,4 @@ A box is ticked only when the feature works and is tested.
 
 ## Credits
 
-Logo, characters and animation painted by the author of this project. Fonts: [Mali](https://github.com/cadsondemak/Mali) and [Nunito](https://github.com/googlefonts/nunito), both under the SIL Open Font License. The sources of the list of common words are in [SOURCES.md](internal/platform/wordlist/SOURCES.md).
+Logo, characters and animation painted by the author of this project. Fonts: [Mali](https://github.com/cadsondemak/Mali) and [Nunito](https://github.com/googlefonts/nunito), both under the SIL Open Font License. Cities and neighbourhoods come from [GeoNames](https://www.geonames.org), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); [SOURCES.md](internal/platform/placedata/SOURCES.md) says what we changed. The sources of the list of common words are in [SOURCES.md](internal/platform/wordlist/SOURCES.md).

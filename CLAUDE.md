@@ -38,6 +38,8 @@ Breaking one of these can fail the project. A security breach scores 0.
 - An applied migration is never edited. Add a new one. The server refuses to start when a migration is missing; it never applies them itself.
 - Handlers return errors. An expected failure is a `domain.Error`, whose message goes to the user; `respond.go` turns its kind into a status. Any other error is logged and answered with a plain 500. Never put internal details in a `domain.Error`.
 - Read request bodies with `readJSON` only. The log names routes, never full addresses.
+- Places are data in `internal/platform/placedata`, loaded by the `migrate` command. The server makes no request to a geocoding service, so no position leaves it.
+- Each card of the profile page saves its own part, and every change answers with the whole profile.
 - In the client, call the server through `web/src/api/client.ts` only. It turns every failure into an `ApiError` with a message fit to show.
 - Changes that affect several tables (squish and its notification, block and what it ends) run in one transaction, and events are sent only after it commits.
 - One function decides whether two users may interact: neither has blocked the other, and for chat, calls and dates, they are a match. Call it on every message and signal, not only when a page opens.
@@ -71,6 +73,10 @@ Our interpretation, where the subject is silent:
 - A user can report a profile once. A report is only recorded: it doesn't block or hide anyone.
 - Online means at least one open socket. Last visit is saved when the last one closes, after a short grace period, so a page reload doesn't flicker.
 - Suggestions leave out people already squished. Search includes them.
+- A complete profile has a gender, a biography, at least one tag and a location. A picture isn't required: without one you can browse, but not squish.
+- The profile picture is the first one. Removing it promotes the next.
+- At most 10 tags, 500 characters of biography. Tags are stored in lowercase without `#`, so `#Vegan` and `vegan` are the same.
+- A GPS position is rounded to about 100 metres before it is saved, and linked to the nearest place for its name. Choosing a place by hand or removing the location withdraws the consent.
 - Users must be 18 or older, checked at registration. The date of birth is private, the age is public.
 - Registering again with an email that was never confirmed replaces that account. Accounts nobody confirms are deleted after 7 days, so a typo doesn't keep a username forever.
 - Confirmation links work for 24 hours, reset links for 1 hour, sessions for 30 days. A new link ends the previous one. A password reset also confirms the email, because it proves the same thing.
@@ -83,10 +89,10 @@ Our interpretation, where the subject is silent:
 - Rate limits are in `internal/adapter/httpapi/accounts.go`, in memory. They use the address of the connection and ignore `X-Forwarded-For`: behind a proxy, everyone would share one limit until that is handled.
 - PostgreSQL refuses text with a null character. Validate text before a query, or it becomes a 500.
 - Emailed tokens work once, expire and are stored hashed. They follow the `#` of the address, which browsers don't send, so they never reach a log. Opening the link shows a button, and the button uses the token, because mail scanners open links.
-- A new email address takes effect only once confirmed. A password reset ends every session.
+- A new email address needs the current password and takes effect only once confirmed. The old address is told. A password reset ends every session.
 - Sign-in and password reset don't reveal whether an account exists. Registration can say a username is taken; if the email is taken, tell its owner by email instead.
 - `ORDER BY` comes from a fixed map of allowed columns. Escape `%` and `_` in `LIKE`.
-- Uploads: accept JPEG, PNG and WebP. Limit the bytes, read the dimensions with `image.DecodeConfig` and refuse huge ones before decoding, then re-encode to JPEG. Go ignores EXIF: apply the orientation first, or phone photos end up sideways. Re-encoding drops all metadata, which can contain GPS. Random file names, stored outside the public folder, served by a route that checks access.
+- Uploads: accept JPEG, PNG and WebP, by an explicit list in `photos.go`: any imported package can teach Go's decoder more formats. The picture is the raw request body, not a multipart form. Limit the bytes, read the dimensions with `image.DecodeConfig` and refuse huge ones before decoding, then re-encode to JPEG. Go ignores EXIF: apply the orientation first, or phone photos end up sideways. Re-encoding drops all metadata, which can contain GPS. Random file names, stored outside the public folder, served by a route that checks access.
 - Never send another user's coordinates, email, date of birth or session data, even if the page wouldn't show them. Round distances to whole kilometres. Write each response's fields explicitly; never return a database row.
 - Never log passwords, tokens, messages or coordinates.
 

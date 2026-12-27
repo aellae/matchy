@@ -14,6 +14,7 @@ import (
 	"testing/fstest"
 	"time"
 
+	"matchy/internal/adapter/photos"
 	"matchy/internal/adapter/postgres"
 	"matchy/internal/adapter/postgres/pgtest"
 	"matchy/internal/domain"
@@ -39,6 +40,11 @@ func (o *outbox) ResetPassword(a domain.Account, token string) {
 	o.add(sent{"reset", a.Email, token})
 }
 
+func (o *outbox) ConfirmNewEmail(a domain.Account, token string) {
+	o.add(sent{"new-email", a.Email, token})
+}
+func (o *outbox) EmailChanged(a domain.Account) { o.add(sent{"changed", a.Email, ""}) }
+
 // last returns the newest email, and fails the test if it is another kind.
 func (o *outbox) last(t *testing.T, kind string) string {
 	t.Helper()
@@ -52,12 +58,13 @@ func (o *outbox) last(t *testing.T, kind string) string {
 
 // site is a complete server on its own database, with a clock we control.
 type site struct {
-	t      *testing.T
-	h      http.Handler
-	outbox *outbox
-	now    time.Time
-	logs   *bytes.Buffer
-	count  func(query string, args ...any) int
+	t       *testing.T
+	h       http.Handler
+	outbox  *outbox
+	uploads string
+	now     time.Time
+	logs    *bytes.Buffer
+	count   func(query string, args ...any) int
 }
 
 func newSite(t *testing.T) *site {
@@ -74,7 +81,17 @@ func newSite(t *testing.T) *site {
 	clock := func() time.Time { return s.now }
 	accounts := &usecase.Accounts{Store: postgres.Accounts{Pool: pool}, Mail: s.outbox,
 		Passwords: password.New(), Common: words.Contains, Now: clock}
-	s.h = New(Options{Log: slog.New(slog.NewTextHandler(s.logs, nil)), BaseURL: testURL, Accounts: accounts,
+	if _, err := postgres.LoadPlaces(context.Background(), pool, testPlaces); err != nil {
+		t.Fatal(err)
+	}
+	s.uploads = t.TempDir()
+	files, err := photos.New(s.uploads)
+	if err != nil {
+		t.Fatal(err)
+	}
+	log := slog.New(slog.NewTextHandler(s.logs, nil))
+	profiles := &usecase.Profiles{Store: postgres.Profiles{Pool: pool}, Files: files, Now: clock, Log: log}
+	s.h = New(Options{Profiles: profiles, Log: log, BaseURL: testURL, Accounts: accounts,
 		Now: clock, Ping: pool.Ping, Web: fstest.MapFS{}})
 	s.count = func(query string, args ...any) int {
 		t.Helper()
@@ -97,9 +114,12 @@ func (s *site) browser() *browser { return &browser{site: s, origin: testURL} }
 
 func (b *browser) send(method, target string, body any) *httptest.ResponseRecorder {
 	b.t.Helper()
-	data, err := json.Marshal(body)
-	if err != nil {
-		b.t.Fatal(err)
+	data, raw := body.([]byte)
+	if !raw {
+		var err error
+		if data, err = json.Marshal(body); err != nil {
+			b.t.Fatal(err)
+		}
 	}
 	r := httptest.NewRequest(method, target, bytes.NewReader(data))
 	r.Header.Set("Content-Type", "application/json")
@@ -118,7 +138,7 @@ func (b *browser) send(method, target string, body any) *httptest.ResponseRecord
 		b.cookie = c.Value
 	}
 	var session sessionBody
-	if w.Code == http.StatusOK && json.Unmarshal(w.Body.Bytes(), &session) == nil {
+	if w.Code == http.StatusOK && target == "/api/session" && json.Unmarshal(w.Body.Bytes(), &session) == nil {
 		b.csrf = session.CSRFToken
 	}
 	return w

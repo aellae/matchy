@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLocation } from 'react-router'
-import { confirmEmail, resetPassword } from '../../api/accounts'
+import { confirmEmail, confirmNewEmail, resetPassword } from '../../api/accounts'
 import { Button, ButtonLink } from '../../components/Button'
 import { Notice } from '../../components/Notice'
 import { PasswordField } from '../../components/PasswordField'
@@ -54,6 +54,34 @@ export function Confirm() {
           Confirm my address
         </Button>
       </form>
+    </FormPage>
+  )
+}
+
+export function ConfirmNewEmail() {
+  const token = useToken()
+  const [done, setDone] = useState(false)
+  const { busy, error, onSubmit } = useForm(async () => {
+    await confirmNewEmail(token)
+    setDone(true)
+  })
+
+  if (!token && !done) return <Incomplete retry="/profile" />
+  return (
+    <FormPage title="Your new email" pose={done ? 'starry' : 'wonder'}>
+      {error && <Notice kind="problem">{error.message}</Notice>}
+      {done ? (
+        <>
+          <Notice kind="good">Matchy now uses your new address.</Notice>
+          <ButtonLink to="/profile">Go to my profile</ButtonLink>
+        </>
+      ) : (
+        <form onSubmit={onSubmit} className="flex flex-col">
+          <Button type="submit" busy={busy}>
+            Use this address
+          </Button>
+        </form>
+      )}
     </FormPage>
   )
 }

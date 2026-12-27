@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Button } from '../components/Button'
 import { Card } from '../components/Card'
+import { Choices } from '../components/Choices'
 import { Field } from '../components/Field'
 import { Layout } from '../components/Layout'
 import { Notice } from '../components/Notice'
+import { TextArea } from '../components/TextArea'
 import { Logo, Ticks } from '../mochi/marks'
 import { Loading, Mochi, Portrait, portraits, poses } from '../mochi/Mochi'
 import { Story } from '../mochi/Story'
@@ -72,6 +74,17 @@ export default function Design() {
         <Notice kind="problem">Some fields need another look.</Notice>
         <Field label="First name" placeholder="Momo" />
         <Field label="Email" type="email" hint="Only you can see it." error="This doesn’t look like an email address." />
+        <Choices
+          legend="I want to meet"
+          name="seeks"
+          type="checkbox"
+          options={[
+            { value: 'women', label: 'Women' },
+            { value: 'men', label: 'Men' },
+          ]}
+          chosen={['women']}
+        />
+        <TextArea label="About me" name="bio" hint="What makes you smile?" defaultValue="Mochi." maxLength={500} />
       </Card>
     </Layout>
   )

@@ -40,7 +40,9 @@ export function Layout({ children }: { children: ReactNode }) {
         <nav aria-label="Account" className="flex min-w-0 items-center gap-3">
           {user && (
             <>
-              <span className="truncate font-bold text-matcha">{user.username}</span>
+              <Link to="/profile" className="truncate py-2 font-bold text-matcha underline underline-offset-4">
+                {user.username}
+              </Link>
               <Button look="quiet" size="small" busy={busy} onClick={() => void leave()}>
                 Sign out
               </Button>

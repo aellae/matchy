@@ -2,11 +2,12 @@ import { Navigate, Outlet, type RouteObject } from 'react-router'
 import { Layout } from './components/Layout'
 import { Loading } from './mochi/Mochi'
 import { Forgotten, Resend } from './pages/accounts/AskForEmail'
-import { Confirm, Reset } from './pages/accounts/links'
+import { Confirm, ConfirmNewEmail, Reset } from './pages/accounts/links'
 import { Register } from './pages/accounts/Register'
 import { SignIn } from './pages/accounts/SignIn'
 import { Home } from './pages/Home'
 import { Crashed, NotFound } from './pages/Problem'
+import { ProfilePage } from './pages/profile/ProfilePage'
 import { useSession } from './session/session'
 
 const Page = () => (
@@ -22,6 +23,12 @@ function ForVisitors() {
   return user ? <Navigate to="/" replace /> : <Outlet />
 }
 
+function ForMembers() {
+  const { user } = useSession()
+  if (user === undefined) return <Loading />
+  return user ? <Outlet /> : <Navigate to="/sign-in" replace />
+}
+
 export const routes: RouteObject[] = [
   {
     errorElement: <Crashed />,
@@ -31,7 +38,9 @@ export const routes: RouteObject[] = [
         children: [
           { path: '/', element: <Home /> },
           { path: '/confirm', element: <Confirm /> },
+          { path: '/confirm-email', element: <ConfirmNewEmail /> },
           { path: '/reset', element: <Reset /> },
+          { element: <ForMembers />, children: [{ path: '/profile', element: <ProfilePage /> }] },
           {
             element: <ForVisitors />,
             children: [

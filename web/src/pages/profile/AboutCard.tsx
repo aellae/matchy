@@ -1,0 +1,76 @@
+import { useState } from 'react'
+import { genders, saveDetails } from '../../api/profile'
+import { Button } from '../../components/Button'
+import { Card } from '../../components/Card'
+import { Choices } from '../../components/Choices'
+import { Notice } from '../../components/Notice'
+import { TextArea } from '../../components/TextArea'
+import { useForm } from '../../forms/useForm'
+import type { CardProps } from './ProfilePage'
+import { TagInput } from './TagInput'
+
+const labels = { woman: 'Woman', man: 'Man', 'non-binary': 'Non-binary' }
+const plurals = { woman: 'Women', man: 'Men', 'non-binary': 'Non-binary people' }
+
+export function AboutCard({ profile, onChange }: CardProps) {
+  const [tags, setTags] = useState(profile.tags)
+  const [saved, setSaved] = useState(false)
+  const [saves, setSaves] = useState(0)
+  const { busy, error, fields, onSubmit } = useForm(async (values, form) => {
+    setSaved(false)
+    const seeks = form.getAll('seeks').map(String)
+    // A tag still in the input counts too: forgetting Enter shouldn't lose it.
+    const all = values.newTag?.trim() ? [...tags, values.newTag] : tags
+    const profile = await saveDetails({ gender: values.gender ?? '', seeks, bio: values.bio ?? '', tags: all })
+    onChange(profile)
+    setTags(profile.tags)
+    setSaves((count) => count + 1)
+    setSaved(true)
+  })
+  return (
+    <Card>
+      <h2 className="text-2xl">About you</h2>
+      <form onSubmit={onSubmit} onChange={() => setSaved(false)} className="flex flex-col gap-6">
+        <Choices
+          legend="I am a"
+          name="gender"
+          type="radio"
+          options={genders.map((value) => ({ value, label: labels[value] }))}
+          chosen={[profile.gender]}
+          error={fields.gender}
+        />
+        <Choices
+          legend="I want to meet"
+          hint="Leave this empty to meet everyone."
+          name="seeks"
+          type="checkbox"
+          options={genders.map((value) => ({ value, label: plurals[value] }))}
+          chosen={profile.seeks}
+          error={fields.seeks}
+        />
+        <TextArea
+          label="About me"
+          name="bio"
+          hint="What makes you smile?"
+          defaultValue={profile.bio}
+          maxLength={500}
+          error={fields.bio}
+        />
+        <TagInput
+          key={saves}
+          tags={tags}
+          error={fields.tags}
+          onChange={(next) => {
+            setTags(next)
+            setSaved(false)
+          }}
+        />
+        {error && <Notice kind="problem">{error.message}</Notice>}
+        {saved && <Notice kind="good">Saved.</Notice>}
+        <Button type="submit" busy={busy} className="self-start">
+          {busy ? 'Saving…' : 'Save'}
+        </Button>
+      </form>
+    </Card>
+  )
+}

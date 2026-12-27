@@ -17,9 +17,14 @@ export function Home() {
         <h1 className="text-4xl leading-tight sm:text-5xl">{user ? `Hi, ${user.firstName}!` : 'Two mochi, one heart'}</h1>
         <p className="text-lg text-rice-dim">
           {user
-            ? 'You’re signed in. Soon you can fill in your profile here.'
+            ? 'Tell others who you are, and soon you can start meeting them.'
             : 'Meet people nearby who like what you like. Squish each other, and it’s a match.'}
         </p>
+        {user && (
+          <div>
+            <ButtonLink to="/profile">My profile</ButtonLink>
+          </div>
+        )}
         {user === null && (
           <div>
             <ButtonLink to="/join">Join Matchy</ButtonLink>

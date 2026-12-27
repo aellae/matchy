@@ -11,7 +11,7 @@ import (
 
 // limits slows down guessing and mass emails.
 type limits struct {
-	signInName, signInIP, register, emailAddress, emailIP, links *ratelimit.Limiter
+	signInName, signInIP, register, emailAddress, emailIP, links, newEmail, uploads *ratelimit.Limiter
 }
 
 func newLimits(now func() time.Time) limits {
@@ -24,6 +24,8 @@ func newLimits(now func() time.Time) limits {
 		emailAddress: ratelimit.New(5, time.Hour, now),
 		emailIP:      ratelimit.New(40, time.Hour, now),
 		links:        ratelimit.New(60, 15*time.Minute, now),
+		newEmail:     ratelimit.New(10, time.Hour, now),
+		uploads:      ratelimit.New(60, time.Hour, now),
 	}
 }
 

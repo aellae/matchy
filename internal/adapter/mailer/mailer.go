@@ -116,6 +116,24 @@ func (m *Mailer) ResetPassword(to domain.Account, token string) {
 	})
 }
 
+// ConfirmNewEmail implements port.Mailer.
+func (m *Mailer) ConfirmNewEmail(to domain.Account, token string) {
+	m.write(to, "Confirm your new email address", content{
+		Text:   fmt.Sprintf("Confirm that this address is yours to use it for your Matchy account %s.", to.Username),
+		Button: "Use this address", Link: m.o.BaseURL + "/confirm-email#" + token,
+		Note: "The link works for 24 hours. Until then, your old address stays in use. If you didn't ask for this, ignore this email.",
+	})
+}
+
+// EmailChanged implements port.Mailer.
+func (m *Mailer) EmailChanged(to domain.Account) {
+	m.write(to, "Your email address was changed", content{
+		Text:   fmt.Sprintf("Your Matchy account %s now uses another email address, and this one no longer works for it.", to.Username),
+		Button: "Go to Matchy", Link: m.o.BaseURL + "/profile",
+		Note: "If this wasn't you, someone knows your password. Sign in and change your address back.",
+	})
+}
+
 type content struct{ Name, Text, Button, Link, Note string }
 
 func (m *Mailer) write(to domain.Account, subject string, c content) {

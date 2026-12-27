@@ -7,7 +7,7 @@ const unexpected = new ApiError(0, 'unexpected', 'Something went wrong. Please t
  * Runs an action when a form is sent. While it runs the form is busy; if it
  * fails, `error` holds the reason and the first field with a problem gets focus.
  */
-export function useForm(action: (values: Record<string, string>) => Promise<void>) {
+export function useForm(action: (values: Record<string, string>, data: FormData) => Promise<void>) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
   const running = useRef(false)
@@ -19,15 +19,16 @@ export function useForm(action: (values: Record<string, string>) => Promise<void
     running.current = true
     const form = event.currentTarget
     const values: Record<string, string> = {}
-    for (const [name, value] of new FormData(form)) if (typeof value === 'string') values[name] = value
+    const data = new FormData(form)
+    for (const [name, value] of data) if (typeof value === 'string') values[name] = value
     setBusy(true)
     setError(null)
     try {
-      await action(values)
+      await action(values, data)
     } catch (reason) {
       const problem = reason instanceof ApiError ? reason : unexpected
       setError(problem)
-      const first = [...form.elements].find((e) => e instanceof HTMLInputElement && e.name in problem.fields)
+      const first = [...form.elements].find((e) => (e instanceof HTMLInputElement || e instanceof HTMLTextAreaElement) && e.name in problem.fields)
       if (first instanceof HTMLElement) first.focus()
     } finally {
       running.current = false

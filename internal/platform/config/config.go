@@ -19,8 +19,10 @@ type Config struct {
 	BaseURL     string
 	DatabaseURL string
 	// WebDir holds the built client.
-	WebDir   string
-	LogLevel slog.Level
+	WebDir string
+	// UploadDir holds the pictures of the users.
+	UploadDir string
+	LogLevel  slog.Level
 
 	SMTPHost, SMTPUser, SMTPPass string
 	SMTPPort                     int
@@ -39,6 +41,7 @@ func Load(getenv func(string) string) (Config, error) {
 	cfg := Config{
 		DatabaseURL: get("DATABASE_URL", ""),
 		WebDir:      get("WEB_DIR", "web/dist"),
+		UploadDir:   get("UPLOAD_DIR", "data/uploads"),
 		SMTPHost:    get("SMTP_HOST", "localhost"),
 		SMTPUser:    get("SMTP_USER", ""),
 		SMTPPass:    get("SMTP_PASS", ""),

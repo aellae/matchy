@@ -8,6 +8,7 @@ x-app: &app
     PORT: 3042
     BASE_URL: ${BASE_URL:-http://localhost:3042}
     LOG_LEVEL: ${LOG_LEVEL:-info}
+    UPLOAD_DIR: /data/uploads
     # Without settings of your own, emails go to the mail catcher.
     SMTP_HOST: ${DOCKER_SMTP_HOST:-mail}
     SMTP_PORT: ${DOCKER_SMTP_PORT:-1025}
@@ -47,6 +48,7 @@ services:
   app:
     <<: *app
     ports: ["${PORT:-3042}:3042"]
+    volumes: ["uploads:/data/uploads"]
     depends_on:
       migrate: { condition: service_completed_successfully }
       mail: { condition: service_healthy }
@@ -63,3 +65,4 @@ services:
 
 volumes:
   db:
+  uploads:

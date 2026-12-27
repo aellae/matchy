@@ -188,3 +188,59 @@ func (a *Accounts) ResetPassword(ctx context.Context, token, password string) er
 func (a *Accounts) CleanUp(ctx context.Context) error {
 	return a.Store.RemoveExpired(ctx, a.Now(), a.Now().Add(-unconfirmedLife))
 }
+
+// Rename changes the first and last name.
+func (a *Accounts) Rename(ctx context.Context, accountID, first, last string) error {
+	first, last, err := domain.CheckNames(first, last)
+	if err != nil {
+		return err
+	}
+	return a.Store.Rename(ctx, accountID, first, last)
+}
+
+// AskNewEmail sends a link to a new address, which counts only once the link is
+// used. It needs the password: whoever controls the address can take over the
+// account. As in Register, a taken address isn't revealed.
+func (a *Accounts) AskNewEmail(ctx context.Context, account domain.Account, email, password string) error {
+	email = strings.TrimSpace(email)
+	p := domain.Problems{}
+	if !domain.ValidEmail(email) {
+		p.Add("email", "This doesn't look like an email address.")
+	} else if strings.EqualFold(email, account.Email) {
+		p.Add("email", "This is already your address.")
+	}
+	if !a.Passwords.Matches(password, account.PasswordHash) {
+		p.Add("password", "This is not your password.")
+	}
+	if err := p.Err(); err != nil {
+		return err
+	}
+	owner, err := a.Store.ByEmail(ctx, email)
+	if err == nil && owner.Confirmed {
+		a.Mail.AlreadyRegistered(owner)
+		return nil
+	}
+	if err != nil && !domain.IsKind(err, domain.KindNotFound) {
+		return err
+	}
+	token, link := a.newSecret(confirmLife)
+	if err := a.Store.AskNewEmail(ctx, account.ID, email, link); err != nil {
+		return err
+	}
+	account.Email = email
+	a.Mail.ConfirmNewEmail(account, token)
+	return nil
+}
+
+// ChangeEmail completes the change and tells the old address about it.
+func (a *Accounts) ChangeEmail(ctx context.Context, token string) error {
+	before, err := a.Store.ChangeEmail(ctx, hashToken(token), a.Now())
+	if errors.Is(err, port.ErrEmailTaken) {
+		return domain.NewError(domain.KindConflict, "This address belongs to another account by now.")
+	}
+	if err != nil {
+		return badLink(err)
+	}
+	a.Mail.EmailChanged(before)
+	return nil
+}
