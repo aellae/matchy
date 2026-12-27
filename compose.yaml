@@ -8,6 +8,12 @@ x-app: &app
     PORT: 3042
     BASE_URL: ${BASE_URL:-http://localhost:3042}
     LOG_LEVEL: ${LOG_LEVEL:-info}
+    # Without settings of your own, emails go to the mail catcher.
+    SMTP_HOST: ${DOCKER_SMTP_HOST:-mail}
+    SMTP_PORT: ${DOCKER_SMTP_PORT:-1025}
+    SMTP_USER: ${SMTP_USER:-}
+    SMTP_PASS: ${SMTP_PASS:-}
+    MAIL_FROM: ${MAIL_FROM:-Matchy <no-reply@matchy.local>}
 
 services:
   db:
@@ -26,6 +32,12 @@ services:
       retries: 30
     restart: unless-stopped
 
+  # Catches every email instead of delivering it. Read them on port 8026.
+  mail:
+    image: axllent/mailpit:v1.35.1
+    ports: ["127.0.0.1:8026:8025", "127.0.0.1:1026:1025"]
+    restart: unless-stopped
+
   migrate:
     <<: *app
     command: ["migrate"]
@@ -37,6 +49,7 @@ services:
     ports: ["${PORT:-3042}:3042"]
     depends_on:
       migrate: { condition: service_completed_successfully }
+      mail: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "/usr/local/bin/api", "healthcheck"]
       interval: 10s

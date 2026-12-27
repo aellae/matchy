@@ -1,0 +1,9 @@
+Hi {{.Name}},
+
+{{.Text}}
+
+{{.Button}}: {{.Link}}
+
+{{.Note}}
+
+Matchy

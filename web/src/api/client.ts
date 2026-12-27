@@ -16,6 +16,15 @@ export class ApiError extends Error {
 
 type Options = { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; signal?: AbortSignal }
 
+let csrfToken = ''
+/** Remembers the token that proves a change comes from our own page. */
+export const setCsrfToken = (token: string) => {
+  csrfToken = token
+}
+
+/** Sent on window when the server no longer agrees about who is signed in. */
+export const SESSION_CHANGED = 'matchy:session-changed'
+
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 
 /**
@@ -30,7 +39,10 @@ export async function api<T>(path: string, { method = 'GET', body, signal }: Opt
     const response = await fetch(`/api${path}`, {
       method,
       signal,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      headers: {
+        ...(body !== undefined && { 'Content-Type': 'application/json' }),
+        ...(method !== 'GET' && csrfToken && { 'X-CSRF-Token': csrfToken }),
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
     status = response.status
@@ -51,6 +63,9 @@ export async function api<T>(path: string, { method = 'GET', body, signal }: Opt
   if (ok) return data as T
 
   const error = isRecord(data) && isRecord(data.error) ? data.error : {}
+  if (error.code === 'stale_session' || (error.code === 'unauthenticated' && path !== '/session')) {
+    window.dispatchEvent(new Event(SESSION_CHANGED))
+  }
   throw new ApiError(
     status,
     typeof error.code === 'string' ? error.code : 'unknown',

@@ -29,8 +29,8 @@ description = "Follow the server log"
 run = "docker compose logs -f app"
 
 [tasks.db]
-description = "Start only the database"
-run = "docker compose up -d --wait db"
+description = "Start only the database and the mail catcher"
+run = "docker compose up -d --wait db mail"
 
 [tasks.psql]
 description = "Open the database"
@@ -61,6 +61,8 @@ depends = ["dev:server", "dev:client"]
 
 [tasks."dev:server"]
 hide = true
+# People open the address of Vite here, so links and checks must use it.
+env = { BASE_URL = "http://localhost:5173" }
 depends = ["migrate"]
 run = [
   # The Docker copy uses the same port.

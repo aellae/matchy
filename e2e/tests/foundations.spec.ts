@@ -1,11 +1,4 @@
-import type { Page } from '@playwright/test'
-import { expect, test } from './test.ts'
-
-async function expectFrame(page: Page) {
-  for (const role of ['banner', 'main', 'contentinfo'] as const) await expect(page.getByRole(role)).toBeVisible()
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-  expect(overflow, 'nothing may stick out sideways').toBeLessThanOrEqual(0)
-}
+import { expect, expectFrame, test } from './test.ts'
 
 test('the server reaches the database', async ({ request }) => {
   expect((await request.get('/api/health')).status()).toBe(200)

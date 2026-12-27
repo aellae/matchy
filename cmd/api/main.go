@@ -18,8 +18,12 @@ import (
 	"time"
 
 	"matchy/internal/adapter/httpapi"
+	"matchy/internal/adapter/mailer"
 	"matchy/internal/adapter/postgres"
 	"matchy/internal/platform/config"
+	"matchy/internal/platform/password"
+	"matchy/internal/platform/wordlist"
+	"matchy/internal/usecase"
 	"matchy/migrations"
 )
 
@@ -64,10 +68,25 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		return err
 	}
 
+	words, err := wordlist.Load()
+	if err != nil {
+		return err
+	}
+	mail := mailer.New(mailer.Options{
+		Host: cfg.SMTPHost, Port: cfg.SMTPPort, User: cfg.SMTPUser, Pass: cfg.SMTPPass,
+		From: cfg.MailFrom, BaseURL: cfg.BaseURL, Log: log,
+	})
+	accounts := &usecase.Accounts{
+		Store: postgres.Accounts{Pool: pool}, Mail: mail, Passwords: password.New(),
+		Common: words.Contains, Now: time.Now,
+	}
+	go cleanUp(ctx, accounts, log)
+
 	srv := &http.Server{
 		Addr: fmt.Sprintf(":%d", cfg.Port),
 		Handler: httpapi.New(httpapi.Options{
-			Log: log, HTTPS: cfg.HTTPS(), Web: os.DirFS(cfg.WebDir), Ping: pool.Ping,
+			Log: log, BaseURL: cfg.BaseURL, Accounts: accounts, Now: time.Now,
+			Web: os.DirFS(cfg.WebDir), Ping: pool.Ping,
 		}),
 		// Slow or idle connections must not pile up.
 		ReadHeaderTimeout: 5 * time.Second,
@@ -90,7 +109,25 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	// ctx is already cancelled, so requests in progress get their own deadline.
 	stopCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	return srv.Shutdown(stopCtx)
+	err = srv.Shutdown(stopCtx)
+	mail.Close(stopCtx)
+	return err
+}
+
+// cleanUp removes expired data now and then every hour.
+func cleanUp(ctx context.Context, accounts *usecase.Accounts, log *slog.Logger) {
+	hourly := time.NewTicker(time.Hour)
+	defer hourly.Stop()
+	for {
+		if err := accounts.CleanUp(ctx); err != nil && ctx.Err() == nil {
+			log.Error("removing expired data", "error", err)
+		}
+		select {
+		case <-hourly.C:
+		case <-ctx.Done():
+			return
+		}
+	}
 }
 
 func migrate(ctx context.Context, cfg config.Config, log *slog.Logger) error {

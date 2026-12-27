@@ -49,7 +49,11 @@ func (s *server) fail(w http.ResponseWriter, r *http.Request, err error) {
 	var expected *domain.Error
 	if errors.As(err, &expected) {
 		if k, ok := kinds[expected.Kind]; ok {
-			s.writeError(w, k.status, errorBody{k.code, expected.Message, expected.Fields})
+			code := k.code
+			if expected.Code != "" {
+				code = expected.Code
+			}
+			s.writeError(w, k.status, errorBody{code, expected.Message, expected.Fields})
 			return
 		}
 	}

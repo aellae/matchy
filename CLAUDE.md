@@ -71,14 +71,18 @@ Our interpretation, where the subject is silent:
 - A user can report a profile once. A report is only recorded: it doesn't block or hide anyone.
 - Online means at least one open socket. Last visit is saved when the last one closes, after a short grace period, so a page reload doesn't flicker.
 - Suggestions leave out people already squished. Search includes them.
-- Users must be 18 or older. The date of birth is private, the age is public.
+- Users must be 18 or older, checked at registration. The date of birth is private, the age is public.
+- Registering again with an email that was never confirmed replaces that account. Accounts nobody confirms are deleted after 7 days, so a typo doesn't keep a username forever.
+- Confirmation links work for 24 hours, reset links for 1 hour, sessions for 30 days. A new link ends the previous one. A password reset also confirms the email, because it proves the same thing.
 
 ## Security
 
 - Passwords: `argon2id` from `golang.org/x/crypto/argon2`, with the parameters stored next to the hash. Before checking the dictionary, lowercase the password, remove accents, undo common letter swaps (`0` for `o`) and strip digits and symbols from the ends. The word lists are files in the repository, in several languages.
 - Sessions: random token in an `HttpOnly`, `SameSite=Lax` cookie, `Secure` on HTTPS. Only its hash is stored. No JWT and nothing in `localStorage`, so signing out really ends the session.
-- Every request that changes something needs the CSRF token and a matching `Origin`. The WebSocket handshake checks the session and `Origin`; signing out disconnects that session's sockets.
-- Emailed tokens work once, expire and are stored hashed. Opening the link shows a button, and the button uses the token, because mail scanners open links.
+- Every request that changes something needs a matching `Origin` (`BASE_URL`) and, once there is a session cookie, the CSRF token. The token is derived from the session token and comes with `GET /api/session`. The WebSocket handshake checks the session and `Origin`; signing out disconnects that session's sockets.
+- Rate limits are in `internal/adapter/httpapi/accounts.go`, in memory. They use the address of the connection and ignore `X-Forwarded-For`: behind a proxy, everyone would share one limit until that is handled.
+- PostgreSQL refuses text with a null character. Validate text before a query, or it becomes a 500.
+- Emailed tokens work once, expire and are stored hashed. They follow the `#` of the address, which browsers don't send, so they never reach a log. Opening the link shows a button, and the button uses the token, because mail scanners open links.
 - A new email address takes effect only once confirmed. A password reset ends every session.
 - Sign-in and password reset don't reveal whether an account exists. Registration can say a username is taken; if the email is taken, tell its owner by email instead.
 - `ORDER BY` comes from a fixed map of allowed columns. Escape `%` and `_` in `LIKE`.
@@ -177,6 +181,8 @@ The two fills and two line colours are the exact paint values from the Procreate
 
 - `mise run test`, `mise run lint` and `mise run e2e` must all pass before a step is done.
 - `pgtest.New(t)` gives a test its own empty database. Browser tests use `matchy_e2e`, created again on each run.
+- Browser tests read real emails from the mail catcher, with the helpers in `e2e/tests/people.ts`.
+- Chrome prints every 4xx answer in the console, and a page can't prevent that. Avoid needless ones with checks in the form. Tests that provoke one set `refusalsExpected`.
 - Browser tests import `test` from `e2e/tests/test.ts`, which fails on console errors and warnings.
 - Test against a real PostgreSQL database, not mocks: the queries are what is being graded.
 - Matching, fame and validation are pure functions in `domain`: test them with tables of cases. Run Go tests with `-race`.

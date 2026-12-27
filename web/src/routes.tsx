@@ -1,7 +1,13 @@
-import { Outlet, type RouteObject } from 'react-router'
+import { Navigate, Outlet, type RouteObject } from 'react-router'
 import { Layout } from './components/Layout'
+import { Loading } from './mochi/Mochi'
+import { Forgotten, Resend } from './pages/accounts/AskForEmail'
+import { Confirm, Reset } from './pages/accounts/links'
+import { Register } from './pages/accounts/Register'
+import { SignIn } from './pages/accounts/SignIn'
 import { Home } from './pages/Home'
 import { Crashed, NotFound } from './pages/Problem'
+import { useSession } from './session/session'
 
 const Page = () => (
   <Layout>
@@ -9,8 +15,36 @@ const Page = () => (
   </Layout>
 )
 
+/** Pages that make no sense once you are signed in. Signing in leads home. */
+function ForVisitors() {
+  const { user } = useSession()
+  if (user === undefined) return <Loading />
+  return user ? <Navigate to="/" replace /> : <Outlet />
+}
+
 export const routes: RouteObject[] = [
-  { errorElement: <Crashed />, children: [{ element: <Page />, children: [{ path: '/', element: <Home /> }] }] },
+  {
+    errorElement: <Crashed />,
+    children: [
+      {
+        element: <Page />,
+        children: [
+          { path: '/', element: <Home /> },
+          { path: '/confirm', element: <Confirm /> },
+          { path: '/reset', element: <Reset /> },
+          {
+            element: <ForVisitors />,
+            children: [
+              { path: '/join', element: <Register /> },
+              { path: '/sign-in', element: <SignIn /> },
+              { path: '/forgotten', element: <Forgotten /> },
+              { path: '/resend', element: <Resend /> },
+            ],
+          },
+        ],
+      },
+    ],
+  },
   // Left out of the finished build: Vite replaces DEV with false.
   ...(import.meta.env.DEV
     ? [{ path: '/design', lazy: async () => ({ Component: (await import('./pages/Design')).default }) }]

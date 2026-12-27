@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/mail"
 	"net/url"
 	"strconv"
 	"strings"
@@ -20,10 +21,11 @@ type Config struct {
 	// WebDir holds the built client.
 	WebDir   string
 	LogLevel slog.Level
-}
 
-// HTTPS reports whether users reach the site over HTTPS.
-func (c Config) HTTPS() bool { return strings.HasPrefix(c.BaseURL, "https://") }
+	SMTPHost, SMTPUser, SMTPPass string
+	SMTPPort                     int
+	MailFrom                     mail.Address
+}
 
 // Load reads the configuration through getenv, normally os.Getenv.
 func Load(getenv func(string) string) (Config, error) {
@@ -37,6 +39,9 @@ func Load(getenv func(string) string) (Config, error) {
 	cfg := Config{
 		DatabaseURL: get("DATABASE_URL", ""),
 		WebDir:      get("WEB_DIR", "web/dist"),
+		SMTPHost:    get("SMTP_HOST", "localhost"),
+		SMTPUser:    get("SMTP_USER", ""),
+		SMTPPass:    get("SMTP_PASS", ""),
 	}
 
 	// Error messages never repeat DATABASE_URL: it contains a password.
@@ -44,13 +49,24 @@ func Load(getenv func(string) string) (Config, error) {
 		errs = append(errs, errors.New("DATABASE_URL is required"))
 	}
 
-	port, err := strconv.Atoi(get("PORT", "3042"))
-	if err != nil || port < 1 || port > 65535 {
-		errs = append(errs, errors.New("PORT must be a number from 1 to 65535"))
+	number := func(key, fallback string) int {
+		n, err := strconv.Atoi(get(key, fallback))
+		if err != nil || n < 1 || n > 65535 {
+			errs = append(errs, errors.New(key+" must be a number from 1 to 65535"))
+		}
+		return n
 	}
-	cfg.Port = port
+	cfg.Port = number("PORT", "3042")
+	cfg.SMTPPort = number("SMTP_PORT", "1026")
 
-	base, err := url.Parse(get("BASE_URL", fmt.Sprintf("http://localhost:%d", port)))
+	from, err := mail.ParseAddress(get("MAIL_FROM", "Matchy <no-reply@matchy.local>"))
+	if err != nil {
+		errs = append(errs, errors.New("MAIL_FROM must look like Matchy <no-reply@example.com>"))
+	} else {
+		cfg.MailFrom = *from
+	}
+
+	base, err := url.Parse(get("BASE_URL", fmt.Sprintf("http://localhost:%d", cfg.Port)))
 	if err != nil || (base.Scheme != "http" && base.Scheme != "https") || base.Host == "" ||
 		strings.Trim(base.Path, "/") != "" || base.RawQuery != "" || base.Fragment != "" || base.User != nil {
 		errs = append(errs, errors.New("BASE_URL must look like https://example.com, without a path"))

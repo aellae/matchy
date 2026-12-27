@@ -28,6 +28,9 @@ const (
 type Error struct {
 	Kind    Kind
 	Message string
+	// Code tells the client about one special case. Usually empty: the kind is
+	// enough.
+	Code string
 	// Fields holds one message per invalid form field.
 	Fields map[string]string
 }

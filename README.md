@@ -8,7 +8,7 @@ A dating website where two mochi meet, squish together and become a heart. Peopl
 
 This is the 42 school project **Web Matcha**, based on version 6.2 of the subject ([en.subject.pdf](en.subject.pdf)). It covers the whole mandatory part and all five bonuses.
 
-> **Status:** steps 1 and 2 of 15 are done: the foundations and the design system. The site has a landing page, but no accounts yet. The rest of this document describes the finished project, and the [roadmap](#roadmap) shows what works.
+> **Status:** steps 1 to 3 of 15 are done: the foundations, the design system and accounts. You can join, confirm your email, sign in, reset your password and sign out. Profiles come next. The rest of this document describes the finished project, and the [roadmap](#roadmap) shows what works.
 
 ## Contents
 
@@ -61,7 +61,7 @@ mise run up
 ```
 
 - App: <http://localhost:3042>
-- From step 3, a mail catcher shows every email the app sends: <http://localhost:8026>
+- Mail catcher, where every email the app sends appears: <http://localhost:8026>
 
 Without mise, `docker compose up --build` starts the same stack.
 
@@ -94,8 +94,8 @@ Variables marked with a step are added when that step is built.
 | `DATABASE_URL` | none | PostgreSQL connection outside Docker, with the same password |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
 | `UPLOAD_DIR` | `./data/uploads` | Step 4. Pictures, outside the public folder |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Mailpit in Docker | Step 3. Outgoing email |
-| `MAIL_FROM` | `Matchy <no-reply@matchy.local>` | Step 3. Sender |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | the mail catcher | Outgoing email. Inside Docker, `DOCKER_SMTP_HOST` and `DOCKER_SMTP_PORT` replace the first two |
+| `MAIL_FROM` | `Matchy <no-reply@matchy.local>` | Sender |
 | `OAUTH_42_ID`, `OAUTH_42_SECRET` | empty | Bonus, step 11. Empty hides the button |
 | `OAUTH_GOOGLE_ID`, `OAUTH_GOOGLE_SECRET` | empty | Bonus, step 11. Empty hides the button |
 | `TURN_URL`, `TURN_SECRET` | empty | Bonus, step 14. Relay for calls between strict networks |
@@ -208,10 +208,10 @@ Each person counts once. The added numbers start everyone at 20 and stop a singl
 | SQL injection | Bound parameters only. Sort columns come from a fixed list |
 | HTML or script injection | React escapes all output, raw HTML is never used, and a strict Content Security Policy backs this up |
 | Harmful uploads | The real file content is checked, then the image is decoded and re-encoded. Originals are never stored |
-| Forged requests | `SameSite` cookies, an origin check and a CSRF token on every change |
+| Forged requests | `SameSite` cookies and an origin check on every change, plus a CSRF token once signed in |
 | Stolen sessions or links | Random tokens, stored only as hashes. They expire, and a password reset ends every session |
 | Guessing | Rate limits on sign-in, registration, email, messages and uploads |
-| Learning who has an account | A password reset request always gets the same answer |
+| Learning who has an account | Password resets and registrations with a known email get the same answer as any other. Only the owner is told, by email |
 
 A dating profile reveals sexual orientation and location, so:
 
@@ -253,7 +253,7 @@ A box is ticked only when the feature works and is tested.
 
 - [x] **1. Foundations:** Docker, Go server, React client, database migrations, error handling, test setup
 - [x] **2. Design system:** tokens, painted assets, header, main section, footer, basic components
-- [ ] **3. Accounts:** registration, email confirmation, sign-in, reset, sign-out
+- [x] **3. Accounts:** registration, email confirmation, sign-in, reset, sign-out
 - [ ] **4. Profile:** details, tags, pictures, location by consent or by hand
 - [ ] **5. Demo data:** 600 profiles
 - [ ] **6. Browsing and search:** matching, sorting, filters
@@ -272,4 +272,4 @@ A box is ticked only when the feature works and is tested.
 
 ## Credits
 
-Logo, characters and animation painted by the author of this project. Fonts: [Mali](https://github.com/cadsondemak/Mali) and [Nunito](https://github.com/googlefonts/nunito), both under the SIL Open Font License.
+Logo, characters and animation painted by the author of this project. Fonts: [Mali](https://github.com/cadsondemak/Mali) and [Nunito](https://github.com/googlefonts/nunito), both under the SIL Open Font License. The sources of the list of common words are in [SOURCES.md](internal/platform/wordlist/SOURCES.md).

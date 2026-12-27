@@ -11,22 +11,26 @@ const looks: Record<Look, string> = {
   danger: 'border-2 border-sakura-line text-sakura-line',
 }
 
-const shape = (look: Look) =>
-  `blob squash inline-flex min-h-12 items-center justify-center gap-2 px-6 py-2 text-lg font-extrabold ${looks[look]}`
+type Size = 'normal' | 'small'
+const sizes: Record<Size, string> = { normal: 'min-h-12 px-6 py-2 text-lg', small: 'min-h-11 px-4 py-1 text-base' }
+
+const shape = (look: Look, size: Size) =>
+  `blob squash inline-flex shrink-0 items-center justify-center gap-2 font-extrabold ${sizes[size]} ${looks[look]}`
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
   look?: Look
+  size?: Size
   /** Shows that work is going on and refuses more clicks. */
   busy?: boolean
 }
 
-export function Button({ look = 'main', busy = false, type = 'button', disabled, className = '', children, ...rest }: Props) {
+export function Button({ look = 'main', size = 'normal', busy = false, type = 'button', disabled, className = '', children, ...rest }: Props) {
   return (
     <button
       type={type}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
-      className={`${shape(look)} cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
+      className={`${shape(look, size)} cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
       {...rest}
     >
       {look === 'danger' && <span aria-hidden="true">!</span>}
@@ -35,10 +39,12 @@ export function Button({ look = 'main', busy = false, type = 'button', disabled,
   )
 }
 
+type LinkProps = { to: string; look?: Look; size?: Size; children: ReactNode }
+
 /** A link to another page that looks like a button. */
-export function ButtonLink({ to, look = 'main', children }: { to: string; look?: Look; children: ReactNode }) {
+export function ButtonLink({ to, look = 'main', size = 'normal', children }: LinkProps) {
   return (
-    <Link to={to} className={shape(look)}>
+    <Link to={to} className={shape(look, size)}>
       {children}
     </Link>
   )

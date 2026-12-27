@@ -12,13 +12,16 @@ import (
 	"time"
 
 	"matchy/internal/domain"
+	"matchy/internal/usecase"
 )
 
 // Options is everything the HTTP adapter needs from outside.
 type Options struct {
 	Log *slog.Logger
-	// HTTPS is true when users reach the site over HTTPS.
-	HTTPS bool
+	// BaseURL is the public address. Only pages from there may change things.
+	BaseURL  string
+	Accounts *usecase.Accounts
+	Now      func() time.Time
 	// Web holds the built client, with index.html at its root.
 	Web fs.FS
 	// Ping checks that the database answers.
@@ -26,20 +29,38 @@ type Options struct {
 }
 
 type server struct {
-	log   *slog.Logger
-	https bool
-	web   fs.FS
-	ping  func(context.Context) error
-	mux   *http.ServeMux
+	log      *slog.Logger
+	baseURL  string
+	https    bool
+	accounts *usecase.Accounts
+	limits   limits
+	web      fs.FS
+	ping     func(context.Context) error
+	mux      *http.ServeMux
 }
 
 // New builds the complete HTTP handler.
 func New(o Options) http.Handler {
-	s := &server{log: o.Log, https: o.HTTPS, web: o.Web, ping: o.Ping, mux: http.NewServeMux()}
-	s.mux.Handle("GET /api/health", s.handle(s.health))
+	s := &server{
+		log: o.Log, baseURL: o.BaseURL, https: strings.HasPrefix(o.BaseURL, "https://"),
+		accounts: o.Accounts, limits: newLimits(o.Now), web: o.Web, ping: o.Ping, mux: http.NewServeMux(),
+	}
+	for pattern, h := range map[string]handler{
+		"GET /api/health":                 s.health,
+		"GET /api/session":                s.session,
+		"POST /api/session":               s.signIn,
+		"DELETE /api/session":             s.signOut,
+		"POST /api/accounts":              s.register,
+		"POST /api/accounts/confirm":      s.confirm,
+		"POST /api/accounts/confirmation": s.resendConfirmation,
+		"POST /api/password/forgotten":    s.forgotPassword,
+		"POST /api/password":              s.resetPassword,
+	} {
+		s.mux.Handle(pattern, s.handle(h))
+	}
 	s.mux.Handle("/api/", s.handle(s.unknownRoute))
 	s.mux.Handle("/", s.handle(s.client))
-	return s.observe(s.securityHeaders(s.mux))
+	return s.observe(s.securityHeaders(s.protect(s.mux)))
 }
 
 func (s *server) health(w http.ResponseWriter, r *http.Request) error {

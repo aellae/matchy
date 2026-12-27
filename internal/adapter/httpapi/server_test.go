@@ -12,9 +12,12 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"matchy/internal/domain"
 )
+
+const testURL = "https://matchy.example"
 
 type fixture struct {
 	http.Handler
@@ -24,8 +27,10 @@ type fixture struct {
 func newFixture(ping error) fixture {
 	logs := &bytes.Buffer{}
 	return fixture{New(Options{
-		Log:  slog.New(slog.NewTextHandler(logs, nil)),
-		Ping: func(context.Context) error { return ping },
+		Log:     slog.New(slog.NewTextHandler(logs, nil)),
+		BaseURL: testURL,
+		Now:     time.Now,
+		Ping:    func(context.Context) error { return ping },
 		Web: fstest.MapFS{
 			"index.html":    {Data: []byte("<title>Matchy</title>")},
 			"assets/app.js": {Data: []byte("1")},
@@ -35,7 +40,9 @@ func newFixture(ping error) fixture {
 
 func (f fixture) do(method, target string) *httptest.ResponseRecorder {
 	w := httptest.NewRecorder()
-	f.ServeHTTP(w, httptest.NewRequest(method, target, nil))
+	r := httptest.NewRequest(method, target, nil)
+	r.Header.Set("Origin", testURL)
+	f.ServeHTTP(w, r)
 	return w
 }
 
