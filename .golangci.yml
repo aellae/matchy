@@ -1,0 +1,27 @@
+version: "2"
+
+linters:
+  enable: [bodyclose, depguard, misspell, revive]
+  settings:
+    depguard:
+      rules:
+        # The layers of the project. Breaking them fails the check.
+        domain:
+          files: ["**/internal/domain/**", "!$test"]
+          allow: [$gostd, matchy/internal/domain]
+          deny:
+            - { pkg: net/http, desc: the domain doesn't know about HTTP }
+            - { pkg: database/sql, desc: the domain doesn't know about SQL }
+        usecase:
+          files: ["**/internal/usecase/**", "!$test"]
+          allow: [$gostd, matchy/internal/domain]
+          deny:
+            - { pkg: net/http, desc: use cases don't know about HTTP }
+            - { pkg: database/sql, desc: use cases go through ports }
+        sql:
+          files: ["**/*.go", "!**/internal/adapter/postgres/**", "!**/cmd/**"]
+          deny:
+            - { pkg: github.com/jackc/pgx, desc: only the postgres adapter talks to the database }
+
+formatters:
+  enable: [gofmt]

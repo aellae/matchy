@@ -1,0 +1,273 @@
+# Matchy
+
+<p align="center">
+  <img src="Untitled_Artwork.gif" width="560" alt="A green mochi and a pink mochi meet, squish together into a heart, and the name Matchy is written around it.">
+</p>
+
+A dating website where two mochi meet, squish together and become a heart. People register, fill in a profile, browse others nearby, and chat once they like each other.
+
+This is the 42 school project **Web Matcha**, based on version 6.2 of the subject ([en.subject.pdf](en.subject.pdf)). It covers the whole mandatory part and all five bonuses.
+
+> **Status:** step 1 of 15 is done. The server, database, client and tests run, but the site is still one placeholder page. The rest of this document describes the finished project, and the [roadmap](#roadmap) shows what works.
+
+## Contents
+
+- [What it does](#what-it-does)
+- [Getting started](#getting-started)
+- [Architecture](#architecture)
+- [How matching works](#how-matching-works)
+- [Security and privacy](#security-and-privacy)
+- [Design](#design)
+- [Roadmap](#roadmap)
+
+## What it does
+
+In Matchy a "like" is called a **squish**, because the subject asks for a better word. Two people who squish each other are a **match**.
+
+### Mandatory part
+
+| Area | Features |
+| --- | --- |
+| Account | Register with email, username, first name, last name and password. Confirm by email. Sign in with the username. Reset a forgotten password. Sign out with one click from any page |
+| Profile | Gender, who you want to meet, biography, reusable tags, up to 5 pictures with one as the profile picture. Everything can be edited later, including name and email |
+| Location | GPS, only with explicit consent. Otherwise you choose your city or neighbourhood yourself. It can be changed at any time |
+| Browsing | Suggested profiles that fit both people's preferences. Sort and filter by age, distance, fame and common tags |
+| Search | By age range, fame range, location and tags. Results sort and filter in the same way |
+| Profile view | Squish or unsquish, see fame, online status or last visit, and whether they squished you or you are a match. Report a fake account, block a user |
+| Activity | Who viewed your profile and who squished you |
+| Chat | Real-time messages between matches, with an unread count on every page |
+| Notifications | Real-time, for a squish, a profile view, a message, a match and an ended match. Unread count on every page |
+
+### Bonus part
+
+| Bonus | What it adds |
+| --- | --- |
+| OmniAuth | Sign in with 42 or Google |
+| Photo gallery | Drag-and-drop upload, reordering, crop, rotate and filters |
+| Map | Interactive map of users, for those who choose to appear on it |
+| Video and audio calls | Direct browser-to-browser calls between matches |
+| Dates | Propose a time and place to a match, who can accept, decline or suggest a change |
+
+The subject only grades bonuses if the mandatory part is perfect, so they are built last.
+
+## Getting started
+
+Everything runs through [mise](https://mise.jdx.dev), which installs the right versions of Go, Node.js and the other tools. Docker must be installed separately.
+
+```sh
+mise trust && mise install
+cp .env.example .env     # then replace change-me with your own password
+mise run up
+```
+
+- App: <http://localhost:3042>
+- From step 3, a mail catcher shows every email the app sends: <http://localhost:8026>
+
+Without mise, `docker compose up --build` starts the same stack.
+
+### Commands
+
+| Command | What it does |
+| --- | --- |
+| `mise run up`, `mise run down` | Builds and starts everything in Docker, or stops it and keeps the data. Starting also applies new migrations |
+| `mise run reset` | Stops everything and **deletes the local database**, after asking |
+| `mise run logs`, `mise run psql` | Follows the server log, opens the database |
+| `mise run dev` | Server and client with hot reload, on <http://localhost:5173>. Stops the Docker copy of the app first |
+| `mise run migrate` | Applies new SQL migrations |
+| `mise run seed` | From step 5: adds 600 demo profiles, above the 500 the subject requires |
+| `mise run test` | Go and client tests, on a throwaway PostgreSQL database |
+| `mise run e2e` | Browser tests in Chrome and Firefox |
+| `mise run lint` | golangci-lint, ESLint and type checks |
+
+Demo profiles use mochi portraits generated from the painted characters, never photos of real people. Their shared password is public, so never seed a real deployment.
+
+### Environment variables
+
+Variables marked with a step are added when that step is built.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `PORT` | `3042` | HTTP and WebSocket port |
+| `BASE_URL` | `http://localhost:3042` | Used in emailed links and to check request origins |
+| `POSTGRES_PASSWORD` | none | Password of the Docker database |
+| `DATABASE_URL` | none | PostgreSQL connection outside Docker, with the same password |
+| `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
+| `UPLOAD_DIR` | `./data/uploads` | Step 4. Pictures, outside the public folder |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Mailpit in Docker | Step 3. Outgoing email |
+| `MAIL_FROM` | `Matchy <no-reply@matchy.local>` | Step 3. Sender |
+| `OAUTH_42_ID`, `OAUTH_42_SECRET` | empty | Bonus, step 11. Empty hides the button |
+| `OAUTH_GOOGLE_ID`, `OAUTH_GOOGLE_SECRET` | empty | Bonus, step 11. Empty hides the button |
+| `TURN_URL`, `TURN_SECRET` | empty | Bonus, step 14. Relay for calls between strict networks |
+
+`.env` is ignored by git. Only `.env.example`, without real secrets, is committed.
+
+GPS, camera and microphone only work over HTTPS or on `localhost`. To test from a phone, put the app behind HTTPS.
+
+## Architecture
+
+| Part | Choice | Why |
+| --- | --- | --- |
+| Server | Go with the standard `net/http` router | No framework at all, so well within the subject's micro-framework rule |
+| Database | PostgreSQL with `pgx` | Relational, free, and every query is written by hand |
+| Migrations | `goose` | Plain SQL files, applied in order |
+| Real time | WebSocket with `coder/websocket` | One connection for chat, notifications, online status and call setup |
+| Client | React and TypeScript, built with Vite | Allowed by the subject |
+| Styling | Tailwind, with our own theme | Quick layout. The painted shapes are plain CSS and images |
+| Images | Go's `image` packages | Decode and re-encode every upload |
+| Email | Go's `net/smtp`, with Mailpit locally | Nothing leaves your machine during development |
+| Tests | Go's `testing`, Vitest and Playwright | Rules, SQL, client and real browsers |
+
+There is no ORM, validation library or account manager, because the subject rules them out. Validation, sessions and OAuth are written in this repository.
+
+The server is hexagonal: the rules sit in the middle and know nothing about HTTP or SQL.
+
+```mermaid
+flowchart LR
+  Browser[React client] -- "HTTP: pages and actions" --> API[httpapi]
+  Browser <-- "WebSocket: chat, notifications, presence" --> RT[realtime]
+  API --> UC[Use cases]
+  RT --> UC
+  UC --> Domain[Domain rules]
+  UC -- "through ports" --> PG[(PostgreSQL)]
+  UC -- "through ports" --> Files[(Pictures)]
+  UC -- "through ports" --> Mail[SMTP]
+  Browser <-. "WebRTC call (bonus)" .-> Other[The other match]
+```
+
+### Layout
+
+```
+cmd/api/              server entry point
+cmd/seed/             demo profiles
+internal/domain/      types and pure rules: matching, fame, validation
+internal/domain/port/ interfaces the use cases need: storage, mail, pictures, clock
+internal/usecase/     what users can do: register, squish, block, chat, plan a date
+internal/adapter/
+  httpapi/            routes, sessions, CSRF, rate limits, error responses
+  realtime/           WebSocket hub: presence, chat, notifications, call signalling
+  postgres/           all SQL
+  mailer/, photos/    email, picture processing and storage
+  oauth/              sign-in with 42 and Google (bonus)
+internal/platform/    configuration, logging, password hashing
+migrations/           numbered SQL files
+art/frames/           the painted animation, one transparent picture per frame
+web/src/
+  pages/              one folder per page
+  components/         shared interface parts
+  mochi/              mascots, heart and match animation
+  api/                HTTP and WebSocket clients, response types
+e2e/                  browser tests
+```
+
+### Main tables
+
+| Table | Holds |
+| --- | --- |
+| `users`, `sessions`, `email_tokens` | Accounts, sign-ins, confirmation and reset links |
+| `profiles`, `profile_seeks` | Public details, location, and the genders each person wants to meet |
+| `tags`, `profile_tags`, `photos` | Shared tags and pictures |
+| `visits`, `squishes`, `blocks`, `reports` | What people do on each other's profiles |
+| `messages`, `notifications` | Chat and alerts, with their read state |
+| `places` | Cities and neighbourhoods for manual location, from GeoNames (CC BY 4.0) |
+| `oauth_accounts`, `dates` | Bonus |
+
+A match isn't stored: it exists when there is a squish in both directions, so the two can never disagree.
+
+## How matching works
+
+1. **Compatible.** Each person's gender must be among those the other wants to meet. Someone who hasn't chosen is open to everyone, which is the subject's "bisexual by default".
+2. **Available.** Blocked users, in either direction, and incomplete profiles are left out. So are people you have already squished.
+3. **Near first.** Profiles are grouped by distance: up to 10 km, 50 km, 100 km, then further away.
+4. **Best in each group.** Within a group, they are ordered by this score:
+
+```
+score = 0.4 × closeness + 0.4 × common tags + 0.2 × fame
+
+closeness   = 1 / (1 + km / 25)
+common tags = min(shared tags, 5) / 5
+fame        = fame rating / 100
+```
+
+### Fame rating
+
+A public number from 0 to 100: how many of the people who visited a profile also squished it.
+
+```
+fame = 100 × (squishers + 2) / (visitors + 10)
+```
+
+Each person counts once. The added numbers start everyone at 20 and stop a single visit from giving an extreme score. Unsquishing lowers it again.
+
+## Security and privacy
+
+| Risk | Protection |
+| --- | --- |
+| Stolen passwords | Argon2id with a salt per user. Common passwords and dictionary words in several languages are refused |
+| SQL injection | Bound parameters only. Sort columns come from a fixed list |
+| HTML or script injection | React escapes all output, raw HTML is never used, and a strict Content Security Policy backs this up |
+| Harmful uploads | The real file content is checked, then the image is decoded and re-encoded. Originals are never stored |
+| Forged requests | `SameSite` cookies, an origin check and a CSRF token on every change |
+| Stolen sessions or links | Random tokens, stored only as hashes. They expire, and a password reset ends every session |
+| Guessing | Rate limits on sign-in, registration, email, messages and uploads |
+| Learning who has an account | A password reset request always gets the same answer |
+
+A dating profile reveals sexual orientation and location, so:
+
+- GPS is used only after a clear yes, and the choice can be withdrawn.
+- Other people see a distance and an area, never coordinates.
+- Location data inside uploaded pictures is removed.
+- The map is opt-in and shows an approximate point.
+- Email addresses are never shown to other users.
+
+## Design
+
+Everything follows the hand-painted animation at the top of this page. It is also the story of the app:
+
+| In the painting | In the app |
+| --- | --- |
+| Two mochi arrive from opposite sides | Landing page, you on the left and someone new on the right |
+| They land and bounce | Squish button, loading |
+| They look at each other with big shiny eyes | They squished you |
+| They press together into a heart | It's a match |
+| The name is written around the heart | Logo |
+| The stitches down the middle of the heart | Chat, dates, everything shared by two people |
+| The animation plays backwards | The match ends |
+
+| Colour | Value | Use |
+| --- | --- | --- |
+| Night | `#080607` | Background |
+| Matcha | `#A6F1AC` | You: your messages, main buttons |
+| Matcha line | `#51FF5F` | Brush outline, focus, online |
+| Sakura | `#E8A9C8` | The other person: their messages, squishes |
+| Sakura line | `#DD71A6` | Brush outline, cheeks |
+
+Green and pink mean *you* and *them*, never a gender. The site is dark like the painting, works on phones, and shows still pictures to people who ask their system for less motion. The full rules are in [CLAUDE.md](CLAUDE.md#design).
+
+## Roadmap
+
+A box is ticked only when the feature works and is tested.
+
+### Mandatory
+
+- [x] **1. Foundations:** Docker, Go server, React client, database migrations, error handling, test setup
+- [ ] **2. Design system:** tokens, painted assets, header, main section, footer, basic components
+- [ ] **3. Accounts:** registration, email confirmation, sign-in, reset, sign-out
+- [ ] **4. Profile:** details, tags, pictures, location by consent or by hand
+- [ ] **5. Demo data:** 600 profiles
+- [ ] **6. Browsing and search:** matching, sorting, filters
+- [ ] **7. Profile view:** visits, squishes, fame, online status, reports, blocks
+- [ ] **8. Notifications:** all five, in real time
+- [ ] **9. Chat:** between matches, in real time
+- [ ] **10. Mandatory review:** security, phones, Chrome and Firefox, clean console, full subject checklist
+
+### Bonus
+
+- [ ] **11. Sign in with 42 and Google**
+- [ ] **12. Photo gallery and editing**
+- [ ] **13. Map**
+- [ ] **14. Video and audio calls**
+- [ ] **15. Dates**
+
+## Credits
+
+Logo, characters and animation painted by the author of this project.

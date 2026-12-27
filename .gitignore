@@ -1,0 +1,17 @@
+# Secrets. Only .env.example is committed.
+.env
+.env.*
+!.env.example
+
+/bin/
+/data/
+/tmp/
+node_modules/
+dist/
+*.tsbuildinfo
+test-results/
+playwright-report/
+.DS_Store
+
+# Someone else's picture, kept here only as a reference.
+/download.png

@@ -1,0 +1,52 @@
+name: matchy
+
+x-app: &app
+  build: .
+  image: matchy-app
+  environment: &app-env
+    DATABASE_URL: postgres://matchy:${POSTGRES_PASSWORD:?copy .env.example to .env first}@db:5432/matchy
+    PORT: 3042
+    BASE_URL: ${BASE_URL:-http://localhost:3042}
+    LOG_LEVEL: ${LOG_LEVEL:-info}
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: matchy
+      POSTGRES_DB: matchy
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env first}
+    # Reachable from this computer only.
+    ports: ["127.0.0.1:5442:5432"]
+    volumes: ["db:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U matchy -d matchy -h 127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  migrate:
+    <<: *app
+    command: ["migrate"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  app:
+    <<: *app
+    ports: ["${PORT:-3042}:3042"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/api", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      start_period: 10s
+      start_interval: 1s
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+volumes:
+  db:

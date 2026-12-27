@@ -1,0 +1,108 @@
+// Package httpapi translates between HTTP and the use cases. It also serves the
+// built client.
+package httpapi
+
+import (
+	"context"
+	"io/fs"
+	"log/slog"
+	"net/http"
+	"path"
+	"strings"
+	"time"
+
+	"matchy/internal/domain"
+)
+
+// Options is everything the HTTP adapter needs from outside.
+type Options struct {
+	Log *slog.Logger
+	// HTTPS is true when users reach the site over HTTPS.
+	HTTPS bool
+	// Web holds the built client, with index.html at its root.
+	Web fs.FS
+	// Ping checks that the database answers.
+	Ping func(context.Context) error
+}
+
+type server struct {
+	log   *slog.Logger
+	https bool
+	web   fs.FS
+	ping  func(context.Context) error
+	mux   *http.ServeMux
+}
+
+// New builds the complete HTTP handler.
+func New(o Options) http.Handler {
+	s := &server{log: o.Log, https: o.HTTPS, web: o.Web, ping: o.Ping, mux: http.NewServeMux()}
+	s.mux.Handle("GET /api/health", s.handle(s.health))
+	s.mux.Handle("/api/", s.handle(s.unknownRoute))
+	s.mux.Handle("/", s.handle(s.client))
+	return s.observe(s.securityHeaders(s.mux))
+}
+
+func (s *server) health(w http.ResponseWriter, r *http.Request) error {
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+	defer cancel()
+	if err := s.ping(ctx); err != nil {
+		s.log.Error("health check", "error", err)
+		s.writeError(w, http.StatusServiceUnavailable,
+			errorBody{Code: "unavailable", Message: "Matchy is taking a short nap. Please try again soon."})
+		return nil
+	}
+	writeJSON(s.log, w, http.StatusOK, map[string]string{"status": "ok"})
+	return nil
+}
+
+// unknownRoute answers API calls that no route matches. The catch-all would
+// otherwise hide a wrong method behind a 404, so it looks for other methods.
+func (s *server) unknownRoute(w http.ResponseWriter, r *http.Request) error {
+	var allowed []string
+	for _, method := range []string{"GET", "POST", "PUT", "PATCH", "DELETE"} {
+		probe := r.Clone(r.Context())
+		probe.Method = method
+		if _, pattern := s.mux.Handler(probe); pattern != "" && pattern != "/api/" {
+			allowed = append(allowed, method)
+		}
+	}
+	if len(allowed) == 0 {
+		return domain.NewError(domain.KindNotFound, "There is nothing here.")
+	}
+	w.Header().Set("Allow", strings.Join(allowed, ", "))
+	s.writeError(w, http.StatusMethodNotAllowed,
+		errorBody{Code: "method_not_allowed", Message: "This action is not possible here."})
+	return nil
+}
+
+// client serves the built files. Any other address gets index.html, because the
+// client has its own router. A missing file stays a 404: answering it with a
+// page would only produce confusing errors in the browser.
+func (s *server) client(w http.ResponseWriter, r *http.Request) error {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		w.Header().Set("Allow", "GET, HEAD")
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return nil
+	}
+	name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
+	if info, err := fs.Stat(s.web, name); err == nil && !info.IsDir() && name != "index.html" {
+		if strings.HasPrefix(name, "assets/") {
+			// Vite puts a hash of the content in these names.
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		}
+		http.ServeFileFS(w, r, s.web, name)
+		return nil
+	}
+	if path.Ext(name) != "" && name != "index.html" {
+		http.Error(w, "Not found", http.StatusNotFound)
+		return nil
+	}
+	page, err := fs.ReadFile(s.web, "index.html")
+	if err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-cache")
+	_, _ = w.Write(page)
+	return nil
+}

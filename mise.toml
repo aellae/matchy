@@ -1,0 +1,96 @@
+# mise trust && mise install   installs the tools
+# mise tasks                   lists the commands
+
+[tools]
+go = "1.27"
+node = "26"
+# Built here, because the released program refuses code for a newer Go.
+"go:github.com/golangci/golangci-lint/v2/cmd/golangci-lint" = "2"
+air = "1"
+
+[env]
+_.file = ".env"
+
+[tasks.up]
+description = "Build and start everything in Docker"
+run = "docker compose up -d --build --wait app"
+
+[tasks.down]
+description = "Stop everything and keep the data"
+run = "docker compose down"
+
+[tasks.reset]
+description = "Stop everything and DELETE the local database"
+confirm = "This deletes all local Matchy data. Continue?"
+run = "docker compose down -v"
+
+[tasks.logs]
+description = "Follow the server log"
+run = "docker compose logs -f app"
+
+[tasks.db]
+description = "Start only the database"
+run = "docker compose up -d --wait db"
+
+[tasks.psql]
+description = "Open the database"
+run = "docker compose exec db psql -U matchy matchy"
+
+[tasks.migrate]
+description = "Apply missing migrations"
+depends = ["db"]
+run = "go run ./cmd/api migrate"
+
+[tasks."deps:web"]
+description = "Install the client packages"
+dir = "web"
+sources = ["package.json", "package-lock.json"]
+outputs = ["node_modules/.package-lock.json"]
+run = "npm ci"
+
+[tasks."deps:e2e"]
+description = "Install the browser test packages and browsers"
+dir = "e2e"
+sources = ["package.json", "package-lock.json"]
+outputs = ["node_modules/.package-lock.json"]
+run = ["npm ci", "npx playwright install chromium firefox"]
+
+[tasks.dev]
+description = "Server and client with hot reload, on http://localhost:5173"
+depends = ["dev:server", "dev:client"]
+
+[tasks."dev:server"]
+hide = true
+depends = ["migrate"]
+run = [
+  # The Docker copy uses the same port.
+  "docker compose stop app",
+  'air --build.cmd "go build -o ./tmp/api ./cmd/api" --build.entrypoint "./tmp/api" --build.include_ext "go,sql" --build.exclude_dir "web,e2e,art,tmp,data"',
+]
+
+[tasks."dev:client"]
+hide = true
+depends = ["deps:web"]
+dir = "web"
+run = "npm run dev"
+
+[tasks.build]
+description = "Build the client"
+depends = ["deps:web"]
+dir = "web"
+run = "npm run build"
+
+[tasks.test]
+description = "Go tests on a real database, then client tests"
+depends = ["db", "deps:web"]
+run = ["go test -race -count=1 ./...", "npm --prefix web test"]
+
+[tasks.lint]
+description = "Check style, types and the layering rules"
+depends = ["deps:web"]
+run = ["golangci-lint run", "npm --prefix web run lint", "npm --prefix web run typecheck"]
+
+[tasks.e2e]
+description = "Browser tests in Chrome and Firefox, on their own database"
+depends = ["db", "build", "deps:e2e"]
+run = "./e2e/run.sh"

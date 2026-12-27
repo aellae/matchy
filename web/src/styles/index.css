@@ -1,0 +1,27 @@
+@import 'tailwindcss';
+
+/* The painted palette is the only one: Tailwind's own colours are removed. */
+@theme {
+  --color-*: initial;
+  --color-night: #080607;
+  --color-night-raised: #161214;
+  --color-night-high: #221c1f;
+  --color-matcha: #a6f1ac;
+  --color-matcha-line: #51ff5f;
+  --color-sakura: #e8a9c8;
+  --color-sakura-line: #dd71a6;
+  --color-rice: #f4eef1;
+  --color-rice-dim: #b3a6ad;
+}
+
+@layer base {
+  body {
+    background: var(--color-night);
+    color: var(--color-rice);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-matcha-line);
+    outline-offset: 3px;
+  }
+}

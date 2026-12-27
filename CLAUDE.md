@@ -1,0 +1,183 @@
+# Matchy
+
+42 school project "Web Matcha": a dating website. `en.subject.pdf` (v6.2) is the source of truth. `README.md` has the features, stack, layout, matching formulas and roadmap; update it when any of those change.
+
+The interface says **Matchy**, as in the painted logo. The folder is `matchi` and the subject says Matcha: don't show either to users.
+
+## Working together
+
+- Scope is the full mandatory part plus all five bonuses. Don't start a bonus until roadmap step 10 is done: bonuses aren't graded otherwise.
+- Build in small steps, following the README roadmap. Explain the key idea and trade-offs of each step: the user has to defend this code at peer evaluation.
+- Ask before adding a dependency or changing a decision recorded here or in the README.
+- Tick a roadmap item only when it works and is tested. Keep the README status line true.
+
+## Hard rules from the subject
+
+Breaking one of these can fail the project. A security breach scores 0.
+
+- No ORM, query builder, validation library or account manager (no GORM, ent, squirrel, go-playground/validator, goth, Zod, Auth.js). SQL, validation, sessions and OAuth are our own code.
+- No unhandled errors, warnings or stack traces, on the server or in the browser console. Expected errors return the right HTTP status and a readable message.
+- Never store plain-text passwords. Never build SQL from strings. Never render user input as HTML. Never keep an upload that hasn't been checked.
+- All secrets live in `.env`, which git ignores. Commit `.env.example` without real values. Check `.gitignore` before the first commit.
+- At least 500 distinct profiles in the database at evaluation. The seed makes 600.
+- Every page has a header, a main section and a footer, and works on a phone.
+- Latest Chrome and Firefox both work.
+- Chat and notifications arrive within 10 seconds. Unread counts and sign-out are reachable from every page.
+- GPS only with explicit consent. Never fall back to locating someone by IP or any other silent method.
+
+## Architecture
+
+- Hexagonal, like the user's `homici-be`. `internal/domain` imports only the standard library, without `net/http` or SQL. `internal/usecase` knows the domain and its ports. Adapters implement the ports, and `cmd/api` wires everything. Enforce this with `depguard` in `.golangci.yml`.
+- Add a port only for something outside the process (database, mail, files) or that tests must control (clock, randomness). Keep interfaces small: every layer has to be explained at the evaluation.
+- HTTP and WebSocket handlers parse input and call a use case. Rules live in `domain` and `usecase`. Only `internal/adapter/postgres` contains SQL.
+- The server validates everything, and its answer is final. Errors name the field, and the client shows them there. Checks in the client are only for quicker feedback.
+- Go and TypeScript share no types. When a response changes, change `web/src/api` in the same step; browser tests cover the pair.
+- WebSocket delivers, PostgreSQL remembers. Save first, then send. The client reconnects by itself with growing, slightly random delays, then reloads its state over HTTP, so a missed event loses nothing.
+- Each socket has one goroutine that writes, a bounded queue, a read limit and a ping. Close a client that can't keep up: it must never block the hub or other users.
+- A panic in a request or a socket is caught, logged and answered with a 500. It must never stop the server.
+- An applied migration is never edited. Add a new one. The server refuses to start when a migration is missing; it never applies them itself.
+- Handlers return errors. An expected failure is a `domain.Error`, whose message goes to the user; `respond.go` turns its kind into a status. Any other error is logged and answered with a plain 500. Never put internal details in a `domain.Error`.
+- Read request bodies with `readJSON` only. The log names routes, never full addresses.
+- In the client, call the server through `web/src/api/client.ts` only. It turns every failure into an `ApiError` with a message fit to show.
+- Changes that affect several tables (squish and its notification, block and what it ends) run in one transaction, and events are sent only after it commits.
+- One function decides whether two users may interact: neither has blocked the other, and for chat, calls and dates, they are a match. Call it on every message and signal, not only when a page opens.
+- `GET /api/session` returns 200 with `null` when signed out. A 401 there would print an error in the console on every public page.
+
+## Rules of the app
+
+From the subject:
+
+- Sign-in uses the username, not the email. An unconfirmed account can't sign in.
+- A user needs a complete profile and a location before browsing.
+- Without a profile picture, a user can't squish anyone.
+- Up to 5 pictures, one of them the profile picture.
+- Matching works both ways: a heterosexual woman sees only men who want to meet women.
+- Unsquishing stops later notifications from that user and closes the chat. Ending a match notifies the other person.
+- A blocked user disappears from suggestions and search, causes no notifications and can't chat.
+- A profile page shows everything except email and password.
+
+Our interpretation, where the subject is silent:
+
+- "Like" is a **squish** and a mutual one is a **match**, everywhere: interface, code and database.
+- Gender is woman, man or non-binary. "Who do you want to meet" is any set of those; empty means everyone.
+- A match is derived from two squishes, never stored.
+- Notifications from someone you unsquished stay off until you squish them again. Someone you never squished can still notify you.
+- Blocking works in both directions and removes the squishes. Unblocking doesn't bring them back.
+- The blocked person isn't told: they get the same 404 as for a profile that doesn't exist.
+- After a match ends, the messages are kept but hidden. A new match shows them again.
+- Every profile view is recorded. While a view notification is unread, another view by the same person refreshes it instead of adding one.
+- Squishing from a list counts as a visit too, or fame could exceed 100.
+- Fame counts distinct people. Block pairs are left out. Reports never change it, so it can't be attacked with false reports.
+- A user can report a profile once. A report is only recorded: it doesn't block or hide anyone.
+- Online means at least one open socket. Last visit is saved when the last one closes, after a short grace period, so a page reload doesn't flicker.
+- Suggestions leave out people already squished. Search includes them.
+- Users must be 18 or older. The date of birth is private, the age is public.
+
+## Security
+
+- Passwords: `argon2id` from `golang.org/x/crypto/argon2`, with the parameters stored next to the hash. Before checking the dictionary, lowercase the password, remove accents, undo common letter swaps (`0` for `o`) and strip digits and symbols from the ends. The word lists are files in the repository, in several languages.
+- Sessions: random token in an `HttpOnly`, `SameSite=Lax` cookie, `Secure` on HTTPS. Only its hash is stored. No JWT and nothing in `localStorage`, so signing out really ends the session.
+- Every request that changes something needs the CSRF token and a matching `Origin`. The WebSocket handshake checks the session and `Origin`; signing out disconnects that session's sockets.
+- Emailed tokens work once, expire and are stored hashed. Opening the link shows a button, and the button uses the token, because mail scanners open links.
+- A new email address takes effect only once confirmed. A password reset ends every session.
+- Sign-in and password reset don't reveal whether an account exists. Registration can say a username is taken; if the email is taken, tell its owner by email instead.
+- `ORDER BY` comes from a fixed map of allowed columns. Escape `%` and `_` in `LIKE`.
+- Uploads: accept JPEG, PNG and WebP. Limit the bytes, read the dimensions with `image.DecodeConfig` and refuse huge ones before decoding, then re-encode to JPEG. Go ignores EXIF: apply the orientation first, or phone photos end up sideways. Re-encoding drops all metadata, which can contain GPS. Random file names, stored outside the public folder, served by a route that checks access.
+- Never send another user's coordinates, email, date of birth or session data, even if the page wouldn't show them. Round distances to whole kilometres. Write each response's fields explicitly; never return a database row.
+- Never log passwords, tokens, messages or coordinates.
+
+## Design
+
+`Untitled_Artwork.gif`, painted by the user, is the only source for the look. Its separate frames are in `art/frames`. When something isn't covered here, look at its frames, not at other dating apps. `download.png` is someone else's picture, kept only as a reference: don't copy from it or ship it.
+
+### The animation
+
+2056×1640, 48 frames, 140 ms each, 6.7 s in a loop. Frames 1–23 tell the story, 24 and 25 hold on the last one, and 26–47 play it backwards.
+
+| Frames | What happens | Use |
+| --- | --- | --- |
+| 1–3 | Green enters from the left, pink from the right | Landing page |
+| 4–5 | They land and flatten, eyes shut or heart-shaped | Squish button, loading |
+| 6–9 | They jump towards each other, eyes growing, stars in them | Incoming squish, empty states |
+| 10–13 | They touch, stretch and lose their faces | Match animation |
+| 14–15 | A plain two-colour heart | Match badge, favicon |
+| 16–21 | `mat`, then `chy`, is written around the heart. The y ends in a long loop | Logo reveal |
+| 22–23 | Green and pink stitches join the two halves | Logo at rest, anything shared by a match |
+| 26–47 | Everything in reverse | Match ended |
+
+### Colours
+
+The two fills and two line colours are the exact paint values from the Procreate file. The GIF shows slightly different, dithered shades: ignore those. The surfaces and text colours are ours.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--night` | `#080607` | Page |
+| `--night-raised` | `#161214` | Cards, header, inputs |
+| `--night-high` | `#221C1F` | Menus, dialogs, hover |
+| `--matcha` | `#A6F1AC` | You: main buttons, your messages, left side |
+| `--matcha-line` | `#51FF5F` | Brush outline, focus ring, online |
+| `--sakura` | `#E8A9C8` | Them: squish, their messages, right side |
+| `--sakura-line` | `#DD71A6` | Brush outline, cheeks, unread, destructive actions |
+| `--rice` | `#F4EEF1` | Text |
+| `--rice-dim` | `#B3A6AD` | Secondary text |
+
+- All text colours above pass WCAG AA on all three surfaces. Text on a green or pink fill is `--night`, never white.
+- Green and pink are *you* and *them*. They never stand for genders, including on the map, in filters and in default portraits.
+- Green and pink barely differ in brightness (1.4:1), so colour alone never carries meaning. Add a word, a shape or a position.
+- There is no red. Errors and destructive actions use `--sakura-line` with an icon and clear words.
+- Dark only, no light theme. No gradients, glass effects, glows or grey drop shadows: the painting is flat colour on black.
+
+### Shapes and lines
+
+- **Mochi blobs:** soft, uneven, wider at the bottom, never perfect circles. Draw a few fixed blob shapes and reuse them for portraits, badges and main buttons. Cards and inputs keep simple large corners, so text stays easy to read.
+- **Brush line:** a pale stroke with the bright line colour along its upper outer edge, as in the letters. Round ends, slightly uneven. Use it for icons, underlines and dividers.
+- **Faces:** black eyes with white shine, two cheek patches in the line colour, sprouts on top, no mouth. Eyes carry the mood: shut, hearts, wide, stars.
+- **Ticks:** two or three short strokes beside something, in the other half's colour. They mean "new", so use them only for unread items and fresh matches.
+- **Stitches:** the zigzag seam. Only for things that belong to a match: chat header, a planned date, a call.
+- **Loop:** the tail of the y. At most once per page, under a main title.
+- You are on the left and the other person on the right wherever both appear, except in chat, where your messages are on the right as people expect.
+
+### Type
+
+- The lettering of the logo is a drawing: use the painted logo, never a font that imitates it. Its alt text is "Matchy".
+- Tailwind holds the tokens above as its theme, with its default colours removed so nothing off-palette slips in. Painted shapes, brush lines and animations are CSS in `web/src/mochi`, not long class lists.
+- Headings: Mali. Everything else: Nunito. Both are open-licensed and served by us, not by Google.
+- Sentence case. Short, warm, plain words. The mochi can be playful; errors, consent, blocking and reporting are always serious and clear.
+
+### Motion
+
+- Movement is squash and stretch: things flatten when they land and stretch when they leave. Animate `transform` and `opacity` only.
+- The full match animation plays once, when a match happens, and can be skipped. Small reactions take under 300 ms.
+- Never loop the full animation in the interface. Loading may repeat the short bounce from frames 4–5.
+- With `prefers-reduced-motion`, show frame 23 for the logo and frame 14 for a match, without movement.
+
+### Assets
+
+- Don't ship the GIF in the app: it is 2.3 MB, and its background is opaque and made of four near-black shades in alternating lines. It would show as a box on any surface.
+- Use `art/frames/frame-01.png` to `frame-23.png`: the original layers with real transparency, numbered like the GIF frames. All share the full 2056×1640 canvas, so they line up when animated.
+- The frames were decoded from `Untitled_Artwork.procreate`, which the user keeps outside the project. Treat them as masters: never edit them. Write cropped, resized app versions to `web/src/mochi`, with a script so they can be made again.
+- Both mochi are on the same layer, but in frames 2–9 they don't touch and can be cropped apart. Each part of the logo appears one frame at a time, in frames 16–23.
+- Frame 0 of the GIF is a leftover palette square, not part of the story. It isn't exported.
+- Demo portraits are made by the seed from those exports, varying pose, eyes, cheeks and background. They stay in the painted palette.
+- Don't redraw or "improve" the characters or the logo without asking. New poses need the user's approval.
+- Keep `Untitled_Artwork.gif` unchanged at the project root. The README uses it.
+
+## Bonus notes
+
+- **OAuth:** 42 and Google only. Authorization code flow with `state`, plus PKCE where the provider supports it. Never link to an existing account just because the email matches: the user signs in first, then links it in settings. A new user still chooses a username and completes the profile.
+- **Gallery:** the browser sends crop, rotation and filter as numbers and the server validates and applies them in Go. Dragging always has a button alternative for keyboards and phones.
+- **Map:** separate consent from GPS, off by default. Shift each point by a fixed random offset saved per user: a new offset each time could be averaged away. Blocks and preferences apply here too. Map tiles come from another host, so allow only that host in the CSP, and show its attribution.
+- **Calls:** WebRTC between the two browsers, with our WebSocket only for signalling. Relay a signal only between matches, and end the call if the match ends. Ask for camera and microphone when a call starts or is accepted, never earlier. A direct call shows each side's IP address to the other: say so before the first call.
+- **Dates:** proposed, accepted, declined or cancelled. Changing the time or place needs a new yes. Store times in UTC with the time zone of the place. If the match ends, its future dates are cancelled.
+
+## Testing
+
+- `mise run test`, `mise run lint` and `mise run e2e` must all pass before a step is done.
+- `pgtest.New(t)` gives a test its own empty database. Browser tests use `matchy_e2e`, created again on each run.
+- Browser tests import `test` from `e2e/tests/test.ts`, which fails on console errors and warnings.
+- Test against a real PostgreSQL database, not mocks: the queries are what is being graded.
+- Matching, fame and validation are pure functions in `domain`: test them with tables of cases. Run Go tests with `-race`.
+- Each rule above has a test, including the refusals: no picture, blocked, no longer matched, someone else's picture.
+- Keep a security suite: SQL injection, script injection, forged requests, disguised uploads, other users' data, private fields in responses.
+- Browser tests run in Chrome and Firefox, at phone and desktop width, and fail on any console error. Two browsers at once cover squish, match, chat and unsquish.
+- Look at a screenshot next to the painting before calling a page done.

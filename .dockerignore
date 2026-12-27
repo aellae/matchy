@@ -1,0 +1,13 @@
+.git
+.env
+.env.*
+art
+data
+tmp
+bin
+e2e
+**/node_modules
+**/dist
+*.gif
+*.pdf
+download.png
