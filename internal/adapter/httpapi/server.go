@@ -28,6 +28,7 @@ type Options struct {
 	Hub    *realtime.Hub
 	Chats  *usecase.Chats
 	Calls  *usecase.Calls
+	Dates  *usecase.Dates
 	Logins *usecase.Logins
 	Now    func() time.Time
 	// RateLimitScale multiplies the rate limits. Zero counts as 1.
@@ -48,6 +49,7 @@ type server struct {
 	hub      *realtime.Hub
 	chats    *usecase.Chats
 	calls    *usecase.Calls
+	dates    *usecase.Dates
 	logins   *usecase.Logins
 	now      func() time.Time
 	limits   limits
@@ -60,7 +62,7 @@ type server struct {
 func New(o Options) http.Handler {
 	s := &server{
 		log: o.Log, baseURL: o.BaseURL, https: strings.HasPrefix(o.BaseURL, "https://"),
-		accounts: o.Accounts, profiles: o.Profiles, people: o.People, hub: o.Hub, chats: o.Chats, calls: o.Calls, logins: o.Logins, now: o.Now, limits: newLimits(o.Now, max(o.RateLimitScale, 1)), web: o.Web, ping: o.Ping, mux: http.NewServeMux(),
+		accounts: o.Accounts, profiles: o.Profiles, people: o.People, hub: o.Hub, chats: o.Chats, calls: o.Calls, dates: o.Dates, logins: o.Logins, now: o.Now, limits: newLimits(o.Now, max(o.RateLimitScale, 1)), web: o.Web, ping: o.Ping, mux: http.NewServeMux(),
 	}
 	for pattern, h := range map[string]handler{
 		"GET /api/health":                 s.health,
@@ -120,6 +122,10 @@ func New(o Options) http.Handler {
 		"POST /api/chats/{username}/read":      s.signedIn(s.readChat),
 		"GET /api/calls":                       s.signedIn(s.relays),
 		"POST /api/calls/{username}":           s.signedIn(s.signal),
+		"GET /api/dates":                       s.signedIn(s.listDates),
+		"POST /api/dates/{username}":           s.signedIn(s.proposeDate),
+		"PUT /api/dates/{username}/{id}":       s.signedIn(s.moveDate),
+		"POST /api/dates/{username}/{id}":      s.signedIn(s.answerDate),
 		"GET /api/live":                        s.signedIn(s.live),
 	} {
 		s.mux.Handle(pattern, s.handle(h))

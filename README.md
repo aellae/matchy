@@ -8,7 +8,7 @@ A dating website where two mochi meet, squish together and become a heart. Peopl
 
 This is the 42 school project **Web Matcha**, based on version 6.2 of the subject ([en.subject.pdf](en.subject.pdf)). It covers the whole mandatory part and all five bonuses.
 
-> **Status:** the whole mandatory part works and is tested: steps 1 to 10. So do four of the five bonuses: steps 11 to 14 of 15. The rest of this document describes the finished project, and the [roadmap](#roadmap) shows what works.
+> **Status:** the whole mandatory part and the five bonuses work and are tested: all 15 steps of the [roadmap](#roadmap). Two things still have to be tried for real: signing in with 42 and Google, which needs keys, and calls between different networks, which need a relay.
 
 ## Contents
 
@@ -174,7 +174,7 @@ e2e/                  browser tests
 | `messages`, `notifications` | Chat and alerts, with their read state |
 | `places` | Cities and neighbourhoods for manual location, from GeoNames (CC BY 4.0) |
 | `oauth_accounts`, `oauth_signups` | Bonus: which account at 42 or Google opens which account here, and new people who still have to choose a username |
-| `dates` | Bonus |
+| `dates` | Bonus: who proposed what to whom, when, and in which time zone |
 
 A match isn't stored: it exists when there is a squish in both directions, so the two can never disagree.
 
@@ -286,7 +286,7 @@ A box is ticked only when the feature works and is tested.
 - [x] **12. Photo gallery and editing**
 - [x] **13. Map**
 - [x] **14. Video and audio calls**
-- [ ] **15. Dates**
+- [x] **15. Dates**
 
 ## Credits
 

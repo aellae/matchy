@@ -12,6 +12,8 @@ type Relation struct {
 	Muted bool
 	// Reported says that the actor already reported the other.
 	Reported bool
+	// Dates holds what the two have planned and is still ahead.
+	Dates []Date
 }
 
 // Match reports whether they squished each other.
@@ -43,13 +45,19 @@ func (r Relation) MayTalk() error {
 // NotificationKind says what a notification is about.
 type NotificationKind string
 
-// The five events of the subject.
+// The five events of the subject, and those about dates.
 const (
 	NotifySquish  NotificationKind = "squish"
 	NotifyVisit   NotificationKind = "visit"
 	NotifyMessage NotificationKind = "message"
 	NotifyMatch   NotificationKind = "match"
 	NotifyUnmatch NotificationKind = "unmatch"
+
+	NotifyDate          NotificationKind = "date"
+	NotifyDateChanged   NotificationKind = "date-changed"
+	NotifyDateAccepted  NotificationKind = "date-accepted"
+	NotifyDateDeclined  NotificationKind = "date-declined"
+	NotifyDateCancelled NotificationKind = "date-cancelled"
 )
 
 // Notification tells someone what another person did.
@@ -71,6 +79,10 @@ type Outcome struct {
 	Squish, Unsquish, Block, Unblock, Report bool
 	// Message is sent to the other person, unless it is empty.
 	Message string
+	// Date is added, or replaces the one with the same ID, unless it is nil.
+	Date *Date
+	// EndDates cancels everything the two have planned.
+	EndDates bool
 	// Notify tells the other person, unless it is empty.
 	Notify NotificationKind
 }
@@ -114,13 +126,13 @@ func (r Relation) Unsquish() (Outcome, error) {
 	}
 	o := Outcome{Unsquish: true}
 	if r.Match() {
-		o.Notify = r.notify(NotifyUnmatch)
+		o.Notify, o.EndDates = r.notify(NotifyUnmatch), true
 	}
 	return o, nil
 }
 
 // Block ends everything between two people, without telling the other.
-func (r Relation) Block() (Outcome, error) { return Outcome{Block: true}, r.MayMeet() }
+func (r Relation) Block() (Outcome, error) { return Outcome{Block: true, EndDates: true}, r.MayMeet() }
 
 // Unblock lets them find each other again. Old squishes don't come back.
 func (r Relation) Unblock() (Outcome, error) { return Outcome{Unblock: true}, nil }

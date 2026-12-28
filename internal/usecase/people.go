@@ -137,7 +137,7 @@ func (p *People) act(ctx context.Context, actor domain.Account, username string,
 	changed, ended := false, false
 	done, err := p.Store.Act(ctx, actor.ID, username, p.Now(), func(r domain.Relation) (domain.Outcome, error) {
 		o, err := decide(r)
-		changed = o.Squish || o.Unsquish || o.Block
+		changed = o.Squish || o.Unsquish || o.Block || o.Date != nil
 		ended = r.Match() && (o.Unsquish || o.Block)
 		return o, err
 	})

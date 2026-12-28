@@ -16,6 +16,7 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+	_ "time/tzdata" // The container has no list of time zones.
 
 	"matchy/internal/adapter/httpapi"
 	"matchy/internal/adapter/mailer"
@@ -106,6 +107,7 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	srv := &http.Server{
 		Addr: fmt.Sprintf(":%d", cfg.Port),
 		Handler: httpapi.New(httpapi.Options{
+			Dates: &usecase.Dates{Store: postgres.Dates{Pool: pool}, People: people},
 			Calls: &usecase.Calls{People: people, TURNURL: cfg.TURNURL, TURNSecret: cfg.TURNSecret},
 			Log:   log, BaseURL: cfg.BaseURL, RateLimitScale: cfg.RateLimitScale, Accounts: accounts, Profiles: profiles, People: people, Hub: hub, Logins: logins, Chats: &usecase.Chats{Store: postgres.Chats{Pool: pool}, People: people}, Now: time.Now,
 			Web: os.DirFS(cfg.WebDir), Ping: pool.Ping,

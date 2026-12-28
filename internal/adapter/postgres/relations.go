@@ -80,6 +80,11 @@ func (s People) Act(ctx context.Context, actorID, username string, now time.Time
 		if err != nil {
 			return err
 		}
+		if relation.Match() {
+			if relation.Dates, err = datesBetween(ctx, tx, actorID, otherID, now); err != nil {
+				return err
+			}
+		}
 		outcome, err := decide(relation)
 		if err != nil {
 			return err
@@ -90,6 +95,11 @@ func (s People) Act(ctx context.Context, actorID, username string, now time.Time
 		}
 		if outcome.Message != "" {
 			if done.Message, err = addMessage(ctx, tx, actorID, otherID, outcome.Message, now); err != nil {
+				return err
+			}
+		}
+		if outcome.Date != nil {
+			if err := saveDate(ctx, tx, actorID, otherID, *outcome.Date); err != nil {
 				return err
 			}
 		}
@@ -118,6 +128,8 @@ func apply(ctx context.Context, tx pgx.Tx, actorID, otherID string, now time.Tim
 		{o.Block, `INSERT INTO blocks (blocker_id, blocked_id, blocked_at) VALUES ($1, $2, $3)`, timed},
 		{o.Block, `DELETE FROM squishes WHERE (squisher_id, squished_id) IN (($1, $2), ($2, $1))`, pair},
 		{o.Block, `DELETE FROM notifications WHERE (user_id, actor_id) IN (($1, $2), ($2, $1))`, pair},
+		{o.EndDates, `UPDATE dates SET status = 'cancelled' WHERE (proposer_id, invited_id) IN (($1, $2), ($2, $1))
+			AND starts_at > $3 AND status IN ('proposed', 'accepted')`, timed},
 		{o.Unblock, `DELETE FROM blocks WHERE blocker_id = $1 AND blocked_id = $2`, pair},
 		{o.Report, `INSERT INTO reports (reporter_id, reported_id, reported_at) VALUES ($1, $2, $3)`, timed},
 	} {

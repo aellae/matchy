@@ -22,7 +22,12 @@ export function ChatPage() {
   return (
     <div className="grid flex-1 content-start gap-6 md:grid-cols-[18rem_1fr]">
       <div className={`flex-col gap-4 ${username ? 'hidden md:flex' : 'flex'}`}>
-        <h1 className="text-4xl">Chat</h1>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-4xl">Chat</h1>
+          <ButtonLink to="/dates" look="quiet" size="small">
+            Dates
+          </ButtonLink>
+        </div>
         {chats.length === 0 && (
           <div className="flex flex-col items-start gap-4">
             <p>You can chat with your matches. There are none yet.</p>

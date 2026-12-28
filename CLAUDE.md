@@ -198,6 +198,8 @@ The two fills and two line colours are the exact paint values from the Procreate
   - The server ends a call itself when a match ends. Signals are never stored or logged.
   - Without `TURN_URL` there is no relay and no STUN server, so calls work only when both browsers can reach each other, as in one network. Don't add a public STUN server: it would learn everyone's address.
 - **Dates:** proposed, accepted, declined or cancelled. Changing the time or place needs a new yes. Store times in UTC with the time zone of the place. If the match ends, its future dates are cancelled.
+  - The browser sends what the clock at the place shows and the time zone; `domain.NewDate` turns that into UTC.
+  - Every answer carries the revision it is about. A yes to an older version is refused with a 409.
 
 ## Testing
 

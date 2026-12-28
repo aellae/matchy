@@ -54,6 +54,12 @@ type Chats interface {
 	MarkRead(ctx context.Context, accountID, otherID string, upTo int64, now time.Time) error
 }
 
+// Dates lists what people have planned. Changes go through People.Act.
+type Dates interface {
+	// List returns the dates that start after since, the earliest first.
+	List(ctx context.Context, accountID string, since time.Time) ([]domain.Plan, error)
+}
+
 // EventKind says what an event is about.
 type EventKind string
 

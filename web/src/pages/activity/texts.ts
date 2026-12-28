@@ -14,5 +14,15 @@ export const describe = ({ kind, firstName, username }: Notification) => {
       return { text: `${firstName} ended your match`, to }
     case 'message':
       return { text: `${firstName} wrote to you`, to: `/chat/${username}` }
+    case 'date':
+      return { text: `${firstName} asked you out`, to: '/dates' }
+    case 'date-changed':
+      return { text: `${firstName} wants to change your date`, to: '/dates' }
+    case 'date-accepted':
+      return { text: `${firstName} said yes to your date`, to: '/dates' }
+    case 'date-declined':
+      return { text: `${firstName} said no to your date`, to: '/dates' }
+    case 'date-cancelled':
+      return { text: `${firstName} cancelled your date`, to: '/dates' }
   }
 }

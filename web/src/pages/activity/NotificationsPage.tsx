@@ -14,7 +14,7 @@ export function NotificationsPage() {
   const { data: news, error, reload } = useLoad(getNotifications)
   const { setUnread } = useLive()
   useLiveEvents((event) => {
-    if (event.kind !== 'changed') reload()
+    if (event.kind !== 'changed' && event.kind !== 'call') reload()
   })
   useEffect(() => {
     const ids = news?.filter((one) => !one.read).map((one) => one.id) ?? []

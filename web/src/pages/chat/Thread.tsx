@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { getMessages, markChatRead, say, type Chat, type Message } from '../../api/chat'
 import { ApiError } from '../../api/client'
 import { Avatar } from '../../components/Avatar'
-import { Button } from '../../components/Button'
+import { Button, ButtonLink } from '../../components/Button'
 import { Notice } from '../../components/Notice'
 import { TextLink } from '../../components/TextLink'
 import { when } from '../../components/when'
@@ -112,10 +112,15 @@ export function Thread({ chat }: { chat: Chat }) {
         <h2 className="min-w-0 flex-1 truncate text-2xl">
           <Link to={`/people/${username}`}>{firstName}</Link>
         </h2>
+        <img src={stitches} alt="" className="size-10 shrink-0" />
+      </div>
+      <div className="flex flex-wrap gap-3">
         <Button look="quiet" size="small" aria-label={`Call ${firstName}`} onClick={() => call(chat)}>
           Call
         </Button>
-        <img src={stitches} alt="" className="size-10 shrink-0" />
+        <ButtonLink to={`/dates?with=${username}`} look="quiet" size="small">
+          Plan a date
+        </ButtonLink>
       </div>
       <div
         ref={box}

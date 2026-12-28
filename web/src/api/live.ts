@@ -2,7 +2,8 @@ import type { Message } from './chat'
 import type { Signal } from './call'
 import { api } from './client'
 
-export type NotificationKind = 'squish' | 'visit' | 'message' | 'match' | 'unmatch'
+export type NotificationKind = 'squish' | 'visit' | 'message' | 'match' | 'unmatch' | DateNews
+type DateNews = 'date' | 'date-changed' | 'date-accepted' | 'date-declined' | 'date-cancelled'
 export type Notification = {
   id: number
   kind: NotificationKind

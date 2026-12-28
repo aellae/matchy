@@ -21,9 +21,9 @@ func TestRelation(t *testing.T) {
 		{"a squish without a picture", func(r Relation) (Outcome, error) { return r.Squish(false) }, Relation{}, Outcome{}, "no_picture"},
 		{"a squish past a block", squish, Relation{Blocked: true}, Outcome{}, "gone"},
 		{"taking a squish back", Relation.Unsquish, Relation{Squished: true}, Outcome{Unsquish: true}, ""},
-		{"ending a match", Relation.Unsquish, Relation{Squished: true, SquishedYou: true}, Outcome{Unsquish: true, Notify: NotifyUnmatch}, ""},
+		{"ending a match", Relation.Unsquish, Relation{Squished: true, SquishedYou: true}, Outcome{Unsquish: true, EndDates: true, Notify: NotifyUnmatch}, ""},
 		{"nothing to take back", Relation.Unsquish, Relation{SquishedYou: true}, Outcome{}, ""},
-		{"a block tells nobody", Relation.Block, Relation{Squished: true, SquishedYou: true}, Outcome{Block: true}, ""},
+		{"a block tells nobody", Relation.Block, Relation{Squished: true, SquishedYou: true}, Outcome{Block: true, EndDates: true}, ""},
 		{"a report", Relation.Report, Relation{}, Outcome{Report: true}, ""},
 		{"a second report", Relation.Report, Relation{Reported: true}, Outcome{}, ""},
 	} {
