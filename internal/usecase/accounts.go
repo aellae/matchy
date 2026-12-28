@@ -28,6 +28,7 @@ const CodeUnconfirmed = "unconfirmed"
 type Accounts struct {
 	Store     port.Accounts
 	Mail      port.Mailer
+	Live      port.Live
 	Passwords port.Passwords
 	// Common reports whether a word is too common for a password.
 	Common func(string) bool
@@ -148,9 +149,17 @@ func (a *Accounts) Session(ctx context.Context, token string) (domain.Account, e
 	return a.Store.BySession(ctx, hashToken(token), a.Now())
 }
 
+// SessionHash is how a session is known where its token must not be.
+func (a *Accounts) SessionHash(token string) []byte { return hashToken(token) }
+
 // SignOut ends a session. Ending one that is already gone is fine.
 func (a *Accounts) SignOut(ctx context.Context, token string) error {
-	return a.Store.RemoveSession(ctx, hashToken(token))
+	hash := hashToken(token)
+	if err := a.Store.RemoveSession(ctx, hash); err != nil {
+		return err
+	}
+	a.Live.EndSession(hash)
+	return nil
 }
 
 // ForgotPassword emails a reset link. It never reveals whether it did.
@@ -180,7 +189,11 @@ func (a *Accounts) ResetPassword(ctx context.Context, token, password string) er
 		p.Add("password", problem)
 		return p.Err()
 	}
-	return badLink(a.Store.ResetPassword(ctx, hash, a.Passwords.Hash(password), a.Now()))
+	if err := a.Store.ResetPassword(ctx, hash, a.Passwords.Hash(password), a.Now()); err != nil {
+		return badLink(err)
+	}
+	a.Live.EndAccount(account.ID)
+	return nil
 }
 
 // CleanUp removes what has expired. Unconfirmed accounts go after a week, so

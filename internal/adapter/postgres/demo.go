@@ -87,6 +87,11 @@ func AddDemoVisits(ctx context.Context, pool *pgxpool.Pool, visits []DemoVisit, 
 				INSERT INTO squishes SELECT * FROM visit WHERE $4 ON CONFLICT DO NOTHING`,
 				v.From, v.To, now.Add(-v.Ago), v.Squish)
 		}
-		return tx.SendBatch(ctx, batch).Close()
+		if err := tx.SendBatch(ctx, batch).Close(); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `UPDATE profiles p SET last_seen_at = (SELECT max(visited_at) FROM visits WHERE visitor_id = p.user_id)
+			FROM users u WHERE u.id = p.user_id AND u.email LIKE '%@demo.example' AND p.last_seen_at IS NULL`)
+		return err
 	})
 }

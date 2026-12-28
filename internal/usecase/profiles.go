@@ -114,7 +114,16 @@ func (p *Profiles) SetMainPhoto(ctx context.Context, accountID, photoID string) 
 }
 
 // OpenPhoto opens a picture for a signed-in viewer.
-func (p *Profiles) OpenPhoto(id string) (io.ReadSeekCloser, error) { return p.Files.Open(id) }
+func (p *Profiles) OpenPhoto(ctx context.Context, viewerID, id string) (io.ReadSeekCloser, error) {
+	ok, err := p.Store.MaySeePhoto(ctx, viewerID, id)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return nil, domain.NewError(domain.KindNotFound, "This picture does not exist.")
+	}
+	return p.Files.Open(id)
+}
 
 // SuggestTags returns popular tags that start with the given text.
 func (p *Profiles) SuggestTags(ctx context.Context, text string) ([]string, error) {

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"matchy/internal/adapter/realtime"
 	"matchy/internal/domain"
 	"matchy/internal/usecase"
 )
@@ -23,7 +24,9 @@ type Options struct {
 	Accounts *usecase.Accounts
 	Profiles *usecase.Profiles
 	People   *usecase.People
-	Now      func() time.Time
+	// Hub keeps the open pages connected.
+	Hub *realtime.Hub
+	Now func() time.Time
 	// RateLimitScale multiplies the rate limits. Zero counts as 1.
 	RateLimitScale int
 	// Web holds the built client, with index.html at its root.
@@ -39,6 +42,7 @@ type server struct {
 	accounts *usecase.Accounts
 	profiles *usecase.Profiles
 	people   *usecase.People
+	hub      *realtime.Hub
 	now      func() time.Time
 	limits   limits
 	web      fs.FS
@@ -50,7 +54,7 @@ type server struct {
 func New(o Options) http.Handler {
 	s := &server{
 		log: o.Log, baseURL: o.BaseURL, https: strings.HasPrefix(o.BaseURL, "https://"),
-		accounts: o.Accounts, profiles: o.Profiles, people: o.People, now: o.Now, limits: newLimits(o.Now, max(o.RateLimitScale, 1)), web: o.Web, ping: o.Ping, mux: http.NewServeMux(),
+		accounts: o.Accounts, profiles: o.Profiles, people: o.People, hub: o.Hub, now: o.Now, limits: newLimits(o.Now, max(o.RateLimitScale, 1)), web: o.Web, ping: o.Ping, mux: http.NewServeMux(),
 	}
 	for pattern, h := range map[string]handler{
 		"GET /api/health":                 s.health,
@@ -79,6 +83,19 @@ func New(o Options) http.Handler {
 
 		"GET /api/suggestions": s.signedIn(s.suggestions),
 		"GET /api/search":      s.signedIn(s.search),
+
+		"GET /api/people/{username}":           s.signedIn(s.sendStranger),
+		"POST /api/people/{username}/visits":   s.toward(s.people.Visit),
+		"PUT /api/people/{username}/squish":    s.toward(s.people.Squish),
+		"DELETE /api/people/{username}/squish": s.toward(s.people.Unsquish),
+		"PUT /api/people/{username}/report":    s.toward(s.people.Report),
+		"PUT /api/people/{username}/block":     s.endWith(s.people.Block),
+		"DELETE /api/people/{username}/block":  s.endWith(s.people.Unblock),
+		"GET /api/encounters/{list}":           s.signedIn(s.encounters),
+		"GET /api/notifications":               s.signedIn(s.notifications),
+		"POST /api/notifications/read":         s.signedIn(s.readNotifications),
+		"GET /api/unread":                      s.signedIn(s.unread),
+		"GET /api/live":                        s.signedIn(s.live),
 	} {
 		s.mux.Handle(pattern, s.handle(h))
 	}

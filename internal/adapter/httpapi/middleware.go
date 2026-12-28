@@ -5,20 +5,26 @@ import (
 	"errors"
 	"net/http"
 	"runtime/debug"
+	"strings"
 	"time"
 )
 
 const requestIDHeader = "X-Request-Id"
 
 // contentPolicy lets pages load only our own files. `data:` and `blob:` images
-// are needed for previews of pictures that haven't been uploaded yet.
-const contentPolicy = "default-src 'self'; img-src 'self' data: blob:; object-src 'none'; " +
-	"base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+// are needed for previews of pictures that haven't been uploaded yet. The
+// address of the WebSocket is spelled out, because not every browser counts it
+// as 'self'.
+func contentPolicy(baseURL string) string {
+	return "default-src 'self'; connect-src 'self' ws" + strings.TrimPrefix(baseURL, "http") + "; " +
+		"img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+}
 
 func (s *server) securityHeaders(next http.Handler) http.Handler {
+	policy := contentPolicy(s.baseURL)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
-		h.Set("Content-Security-Policy", contentPolicy)
+		h.Set("Content-Security-Policy", policy)
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("X-Frame-Options", "DENY")
 		h.Set("Referrer-Policy", "same-origin")

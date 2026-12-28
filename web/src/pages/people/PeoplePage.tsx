@@ -3,11 +3,12 @@ import { useSearchParams } from 'react-router'
 import { ApiError } from '../../api/client'
 import { findPeople, sorts, type Found } from '../../api/people'
 import { getProfile } from '../../api/profile'
-import { Button, ButtonLink } from '../../components/Button'
+import { Button } from '../../components/Button'
 import { Notice } from '../../components/Notice'
 import { useAction } from '../../forms/useAction'
 import { Loading, Mochi } from '../../mochi/Mochi'
 import { Filters } from './Filters'
+import { Incomplete } from './Incomplete'
 import { PersonCard } from './PersonCard'
 
 const texts = {
@@ -69,18 +70,7 @@ export function PeoplePage({ list }: { list: 'suggestions' | 'search' }) {
       setState({ found: { ...page, people, total: page.people.length === 0 ? people.length : page.total } })
     })
 
-  if (incomplete) {
-    return (
-      <div className="flex flex-col items-center gap-4 text-center">
-        <Mochi who="you" pose="curious" className="size-40" />
-        <h1 className="text-4xl">First, tell us about you</h1>
-        <p className="max-w-md text-lg text-rice-dim">
-          We need your profile and your location to find people who fit.
-        </p>
-        <ButtonLink to="/profile">Complete my profile</ButtonLink>
-      </div>
-    )
-  }
+  if (incomplete) return <Incomplete />
   if (!found && !error) return <Loading />
   return (
     <div className="flex flex-1 flex-col gap-6">

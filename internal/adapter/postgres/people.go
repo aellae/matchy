@@ -20,13 +20,19 @@ func blocked(a, b string) string {
 	return `EXISTS (SELECT FROM blocks WHERE (blocker_id, blocked_id) IN ((` + a + `, ` + b + `), (` + b + `, ` + a + `)))`
 }
 
+// fameColumns counts who squished and who visited u. Each person counts once,
+// and pairs with a block are left out.
+var fameColumns = `
+	(SELECT count(*) FROM squishes s WHERE s.squished_id = u.id AND NOT ` + blocked("s.squisher_id", "u.id") + `),
+	(SELECT count(DISTINCT v.visitor_id) FROM visits v WHERE v.visited_id = u.id AND NOT ` + blocked("v.visitor_id", "u.id") + `)`
+
 // candidateColumns needs users u, profiles p and places pl, and the viewer as $1.
-// Fame counts each person once and leaves out pairs with a block.
-var candidateColumns = `u.id::text, u.username::text, u.first_name, u.birth_date, p.gender, ` + placeColumns + `,
+var candidateColumns = `u.id::text, u.username::text, u.first_name, u.birth_date, COALESCE(p.gender, ''),
+	COALESCE(pl.id, 0), COALESCE(pl.name, ''), COALESCE(pl.region, ''), COALESCE(pl.country, ''),
+	COALESCE(pl.latitude, 0), COALESCE(pl.longitude, 0),
 	COALESCE((SELECT id::text FROM photos WHERE user_id = u.id ORDER BY position, id LIMIT 1), ''),
 	ARRAY(SELECT t.name FROM profile_tags pt JOIN tags t ON t.id = pt.tag_id WHERE pt.user_id = u.id ORDER BY t.name),
-	(SELECT count(*) FROM squishes s WHERE s.squished_id = u.id AND NOT ` + blocked("s.squisher_id", "u.id") + `),
-	(SELECT count(DISTINCT v.visitor_id) FROM visits v WHERE v.visited_id = u.id AND NOT ` + blocked("v.visitor_id", "u.id") + `),
+	` + fameColumns + `,
 	EXISTS (SELECT FROM squishes WHERE squisher_id = $1 AND squished_id = u.id),
 	EXISTS (SELECT FROM squishes WHERE squisher_id = u.id AND squished_id = $1)`
 

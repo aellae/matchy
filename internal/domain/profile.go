@@ -83,6 +83,8 @@ type Profile struct {
 	Location *Location
 	// PhotoIDs starts with the profile picture.
 	PhotoIDs []string
+	// Squishers and Visitors count different people, for Fame.
+	Squishers, Visitors int
 }
 
 // Missing lists what the profile still needs before its owner can meet people.

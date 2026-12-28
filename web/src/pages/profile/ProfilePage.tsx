@@ -6,6 +6,7 @@ import { Notice } from '../../components/Notice'
 import { Loading } from '../../mochi/Mochi'
 import { AboutCard } from './AboutCard'
 import { AccountCard } from './AccountCard'
+import { BlockedCard } from './BlockedCard'
 import { LocationCard } from './LocationCard'
 import { PhotosCard } from './PhotosCard'
 
@@ -61,7 +62,7 @@ export function ProfilePage() {
       <div>
         <h1 className="text-4xl">Your profile</h1>
         <p className="text-lg text-rice-dim">
-          {profile.username}, {profile.age}
+          {profile.username}, {profile.age} · Fame {profile.fame}
         </p>
       </div>
       {missing.length > 0 ? (
@@ -75,6 +76,7 @@ export function ProfilePage() {
       <AboutCard {...card} />
       <LocationCard {...card} />
       <AccountCard {...card} />
+      <BlockedCard />
     </div>
   )
 }

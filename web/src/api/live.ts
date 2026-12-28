@@ -1,0 +1,25 @@
+import { api } from './client'
+
+export type NotificationKind = 'squish' | 'visit' | 'message' | 'match' | 'unmatch'
+export type Notification = {
+  id: number
+  kind: NotificationKind
+  username: string
+  firstName: string
+  photo: string
+  at: string
+  read: boolean
+}
+export type Unread = { notifications: number; messages: number }
+
+/** What the server tells open pages. Everything in it can also be loaded. */
+export type LiveEvent =
+  | { kind: 'notification'; username: string; notification: Notification }
+  /** Something about this person changed. Without a name: something of your own. */
+  | { kind: 'changed'; username: string }
+  /** Sent by the client itself after a pause: events may have been missed. */
+  | { kind: 'connected'; username: '' }
+
+export const getUnread = () => api<Unread>('/unread')
+export const getNotifications = (signal?: AbortSignal) => api<Notification[]>('/notifications', { signal })
+export const markRead = (ids: number[]) => api<Unread>('/notifications/read', { method: 'POST', body: { ids } })

@@ -8,6 +8,9 @@ import { SignIn } from './pages/accounts/SignIn'
 import { Home } from './pages/Home'
 import { Crashed, NotFound } from './pages/Problem'
 import { PeoplePage } from './pages/people/PeoplePage'
+import { ActivityPage } from './pages/activity/ActivityPage'
+import { NotificationsPage } from './pages/activity/NotificationsPage'
+import { PersonPage } from './pages/people/PersonPage'
 import { ProfilePage } from './pages/profile/ProfilePage'
 import { useSession } from './session/session'
 
@@ -45,6 +48,9 @@ export const routes: RouteObject[] = [
             element: <ForMembers />,
             children: [
               { path: '/profile', element: <ProfilePage /> },
+              { path: '/people/:username', element: <PersonPage /> },
+              { path: '/activity', element: <ActivityPage /> },
+              { path: '/news', element: <NotificationsPage /> },
               // The keys keep one list from showing for a moment as the other.
               { path: '/browse', element: <PeoplePage key="suggestions" list="suggestions" /> },
               { path: '/search', element: <PeoplePage key="search" list="search" /> },

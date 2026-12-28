@@ -21,6 +21,7 @@ import (
 	"matchy/internal/adapter/mailer"
 	"matchy/internal/adapter/photos"
 	"matchy/internal/adapter/postgres"
+	"matchy/internal/adapter/realtime"
 	"matchy/internal/platform/config"
 	"matchy/internal/platform/password"
 	"matchy/internal/platform/placedata"
@@ -78,8 +79,12 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		Host: cfg.SMTPHost, Port: cfg.SMTPPort, User: cfg.SMTPUser, Pass: cfg.SMTPPass,
 		From: cfg.MailFrom, BaseURL: cfg.BaseURL, Log: log,
 	})
+	peopleStore := postgres.People{Pool: pool}
+	hub := realtime.New(realtime.Options{
+		Log: log, BaseURL: cfg.BaseURL, Now: time.Now, Encode: httpapi.EncodeEvent, Seen: peopleStore.SaveLastSeen,
+	})
 	accounts := &usecase.Accounts{
-		Store: postgres.Accounts{Pool: pool}, Mail: mail, Passwords: password.New(),
+		Store: postgres.Accounts{Pool: pool}, Mail: mail, Live: hub, Passwords: password.New(),
 		Common: words.Contains, Now: time.Now,
 	}
 	files, err := photos.New(cfg.UploadDir)
@@ -87,13 +92,15 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		return fmt.Errorf("opening UPLOAD_DIR: %w", err)
 	}
 	profiles := &usecase.Profiles{Store: postgres.Profiles{Pool: pool}, Files: files, Now: time.Now, Log: log}
-	people := &usecase.People{Store: postgres.People{Pool: pool}, Profiles: postgres.Profiles{Pool: pool}, Now: time.Now}
+	people := &usecase.People{
+		Store: peopleStore, Profiles: postgres.Profiles{Pool: pool}, News: postgres.Notifications{Pool: pool}, Live: hub, Now: time.Now,
+	}
 	go cleanUp(ctx, accounts, log)
 
 	srv := &http.Server{
 		Addr: fmt.Sprintf(":%d", cfg.Port),
 		Handler: httpapi.New(httpapi.Options{
-			Log: log, BaseURL: cfg.BaseURL, RateLimitScale: cfg.RateLimitScale, Accounts: accounts, Profiles: profiles, People: people, Now: time.Now,
+			Log: log, BaseURL: cfg.BaseURL, RateLimitScale: cfg.RateLimitScale, Accounts: accounts, Profiles: profiles, People: people, Hub: hub, Now: time.Now,
 			Web: os.DirFS(cfg.WebDir), Ping: pool.Ping,
 		}),
 		// Slow or idle connections must not pile up.
@@ -117,6 +124,7 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	// ctx is already cancelled, so requests in progress get their own deadline.
 	stopCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
+	hub.Close(stopCtx)
 	err = srv.Shutdown(stopCtx)
 	mail.Close(stopCtx)
 	return err

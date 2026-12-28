@@ -42,7 +42,7 @@ type Candidate struct {
 type Person struct {
 	Candidate
 	Age, Fame int
-	// Km is the distance from the viewer.
+	// Km is the distance from the viewer, or -1 when one of them has no location.
 	Km float64
 	// Common holds the tags that both have.
 	Common []string
@@ -155,8 +155,8 @@ func (q PeopleQuery) accepts(p Person) bool {
 
 // See works out what the viewer sees of a candidate.
 func (c Candidate) See(viewer Profile, now time.Time) Person {
-	p := Person{Candidate: c, Age: Age(c.BirthDate, now), Fame: Fame(c.Squishers, c.Visitors), Common: []string{}}
-	if viewer.Location != nil {
+	p := Person{Candidate: c, Age: Age(c.BirthDate, now), Fame: Fame(c.Squishers, c.Visitors), Km: -1, Common: []string{}}
+	if viewer.Location != nil && c.Place.ID != 0 {
 		p.Km = Kilometres(viewer.Location.Point, c.Place.Point)
 	}
 	p.fromOrigin = p.Km
@@ -192,3 +192,37 @@ func (q PeopleQuery) Choose(viewer Profile, origin *Point, candidates []Candidat
 	})
 	return chosen
 }
+
+// Stranger is a whole profile as others may see it: everything but the email
+// address, the date of birth and the exact position.
+type Stranger struct {
+	Candidate
+	LastName string
+	Bio      string
+	Seeks    []Gender
+	PhotoIDs []string
+	Relation Relation
+	// LastSeen is empty for someone who never came by.
+	LastSeen *time.Time
+}
+
+// EncounterKind is a list of people somebody has had to do with.
+type EncounterKind string
+
+// The lists of the activity page, and the people someone blocked.
+const (
+	SquishedMe EncounterKind = "squished-you"
+	VisitedMe  EncounterKind = "visited-you"
+	ISquished  EncounterKind = "you-squished"
+	IVisited   EncounterKind = "you-visited"
+	IBlocked   EncounterKind = "you-blocked"
+)
+
+// Encounter is one entry of such a list.
+type Encounter struct {
+	Candidate
+	At time.Time
+}
+
+// Unread counts what someone hasn't seen yet.
+type Unread struct{ Notifications, Messages int }

@@ -8,7 +8,7 @@ A dating website where two mochi meet, squish together and become a heart. Peopl
 
 This is the 42 school project **Web Matcha**, based on version 6.2 of the subject ([en.subject.pdf](en.subject.pdf)). It covers the whole mandatory part and all five bonuses.
 
-> **Status:** steps 1 to 6 of 15 are done: you can join, fill in your profile, and find people by suggestion or search. Visiting and squishing them comes next. The rest of this document describes the finished project, and the [roadmap](#roadmap) shows what works.
+> **Status:** steps 1 to 8 of 15 are done: you can find people, visit, squish, block and report them, and get notifications in real time. Chat comes next. The rest of this document describes the finished project, and the [roadmap](#roadmap) shows what works.
 
 ## Contents
 
@@ -74,13 +74,13 @@ Without mise, `docker compose up --build` starts the same stack.
 | `mise run logs`, `mise run psql` | Follows the server log, opens the database |
 | `mise run dev` | Server and client with hot reload, on <http://localhost:5173>. Stops the Docker copy of the app first |
 | `mise run migrate` | Applies new SQL migrations |
-| `mise run seed` | From step 5: adds 600 demo profiles, above the 500 the subject requires |
+| `mise run seed` | Adds 600 demo profiles, above the 500 the subject requires, and prints how to sign in as one. Running it again only adds what is missing |
 | `mise run test` | Go and client tests, on a throwaway PostgreSQL database |
 | `mise run e2e` | Browser tests in Chrome and Firefox |
 | `mise run art` | Cuts the pictures the client uses out of the painted frames |
 | `mise run lint` | golangci-lint, ESLint and type checks |
 
-Demo profiles use portraits made from ten painted mochi, never photos of real people. Their shared password is public, so never seed a real deployment.
+Demo profiles use portraits made from ten painted mochi, never photos of real people. They live around 21 cities, mostly ones with a 42 campus, and have already visited and squished each other. Their shared password is `two mochi one heart`. Because it is public, the seed refuses to run when `BASE_URL` starts with `https`.
 
 ### Environment variables
 
@@ -93,6 +93,7 @@ Variables marked with a step are added when that step is built.
 | `POSTGRES_PASSWORD` | none | Password of the Docker database |
 | `DATABASE_URL` | none | PostgreSQL connection outside Docker, with the same password |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
+| `RATE_LIMIT_SCALE` | `1` | Multiplies the rate limits. Only the browser tests change it, because they all come from one address |
 | `UPLOAD_DIR` | `./data/uploads` | Pictures, outside the public folder. In Docker they live in a volume |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | the mail catcher | Outgoing email. Inside Docker, `DOCKER_SMTP_HOST` and `DOCKER_SMTP_PORT` replace the first two |
 | `MAIL_FROM` | `Matchy <no-reply@matchy.local>` | Sender |
@@ -190,6 +191,10 @@ common tags = min(shared tags, 5) / 5
 fame        = fame rating / 100
 ```
 
+The database decides who you can see: the first two rules are one hand-written query. Scores, filters and order are plain functions in [matching.go](internal/domain/matching.go), so each formula exists once and has tests.
+
+Distances go from your position to the middle of the other person's area, which is public anyway. Measuring to their exact position would let someone search from many places and work out where they live.
+
 ### Fame rating
 
 A public number from 0 to 100: how many of the people who visited a profile also squished it.
@@ -257,8 +262,8 @@ A box is ticked only when the feature works and is tested.
 - [x] **4. Profile:** details, tags, pictures, location by consent or by hand
 - [x] **5. Demo data:** 600 profiles
 - [x] **6. Browsing and search:** matching, sorting, filters
-- [ ] **7. Profile view:** visits, squishes, fame, online status, reports, blocks
-- [ ] **8. Notifications:** all five, in real time
+- [x] **7. Profile view:** visits, squishes, fame, online status, reports, blocks
+- [x] **8. Notifications:** all five, in real time
 - [ ] **9. Chat:** between matches, in real time
 - [ ] **10. Mandatory review:** security, phones, Chrome and Firefox, clean console, full subject checklist
 

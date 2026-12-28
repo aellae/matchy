@@ -53,6 +53,7 @@ type ownProfile struct {
 	Tags      []string        `json:"tags"`
 	Location  *locationBody   `json:"location"`
 	Photos    []string        `json:"photos"`
+	Fame      int             `json:"fame"`
 	Missing   []string        `json:"missing"`
 }
 
@@ -66,7 +67,7 @@ func (s *server) sendProfile(w http.ResponseWriter, r *http.Request, account dom
 	body := ownProfile{
 		Username: p.Account.Username, FirstName: p.Account.FirstName, LastName: p.Account.LastName, Email: p.Account.Email,
 		Age: domain.Age(p.Account.BirthDate, s.now()), Gender: p.Details.Gender, Seeks: p.Details.Seeks,
-		Bio: p.Details.Bio, Tags: p.Details.Tags, Photos: p.PhotoIDs, Missing: p.Missing(),
+		Bio: p.Details.Bio, Tags: p.Details.Tags, Photos: p.PhotoIDs, Fame: domain.Fame(p.Squishers, p.Visitors), Missing: p.Missing(),
 	}
 	if l := p.Location; l != nil {
 		body.Location = &locationBody{placeBody{l.Place.ID, l.Place.Label()}, l.GPS}
@@ -181,7 +182,7 @@ func (s *server) addPhoto(w http.ResponseWriter, r *http.Request, a domain.Accou
 	return s.sendProfile(w, r, a)
 }
 
-var photoID = regexp.MustCompile(`^[0-9a-f-]{36}$`)
+var photoID = regexp.MustCompile(`^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`)
 
 // changePhoto wraps routes that change one of the person's own pictures.
 func (s *server) changePhoto(change func(ctx context.Context, accountID, id string) error) handler {
@@ -197,8 +198,12 @@ func (s *server) changePhoto(change func(ctx context.Context, accountID, id stri
 	})
 }
 
-func (s *server) photo(w http.ResponseWriter, r *http.Request, _ domain.Account) error {
-	f, err := s.profiles.OpenPhoto(r.PathValue("id"))
+func (s *server) photo(w http.ResponseWriter, r *http.Request, a domain.Account) error {
+	id := r.PathValue("id")
+	if !photoID.MatchString(id) {
+		return domain.NewError(domain.KindNotFound, "This picture does not exist.")
+	}
+	f, err := s.profiles.OpenPhoto(r.Context(), a.ID, id)
 	if err != nil {
 		return err
 	}

@@ -39,6 +39,8 @@ Breaking one of these can fail the project. A security breach scores 0.
 - Handlers return errors. An expected failure is a `domain.Error`, whose message goes to the user; `respond.go` turns its kind into a status. Any other error is logged and answered with a plain 500. Never put internal details in a `domain.Error`.
 - Read request bodies with `readJSON` only. The log names routes, never full addresses.
 - Places are data in `internal/platform/placedata`, loaded by the `migrate` command. The server makes no request to a geocoding service, so no position leaves it.
+- SQL decides who may be seen (`candidateColumns` and `Candidates` in `people.go`). `domain/matching.go` scores, filters and sorts them. Don't repeat a formula in SQL.
+- `cmd/seed` gives the same people every time, and only adds what is missing. When a step adds data worth showing, extend it. Its portraits are written by `mise run art`.
 - Each card of the profile page saves its own part, and every change answers with the whole profile.
 - In the client, call the server through `web/src/api/client.ts` only. It turns every failure into an `ApiError` with a message fit to show.
 - Changes that affect several tables (squish and its notification, block and what it ends) run in one transaction, and events are sent only after it commits.
@@ -94,6 +96,7 @@ Our interpretation, where the subject is silent:
 - `ORDER BY` comes from a fixed map of allowed columns. Escape `%` and `_` in `LIKE`.
 - Uploads: accept JPEG, PNG and WebP, by an explicit list in `photos.go`: any imported package can teach Go's decoder more formats. The picture is the raw request body, not a multipart form. Limit the bytes, read the dimensions with `image.DecodeConfig` and refuse huge ones before decoding, then re-encode to JPEG. Go ignores EXIF: apply the orientation first, or phone photos end up sideways. Re-encoding drops all metadata, which can contain GPS. Random file names, stored outside the public folder, served by a route that checks access.
 - Never send another user's coordinates, email, date of birth or session data, even if the page wouldn't show them. Round distances to whole kilometres. Write each response's fields explicitly; never return a database row.
+- Measure distances to the middle of the other person's place, never to their stored position: searching from many places would otherwise reveal it.
 - Never log passwords, tokens, messages or coordinates.
 
 ## Design
@@ -187,6 +190,7 @@ The two fills and two line colours are the exact paint values from the Procreate
 
 - `mise run test`, `mise run lint` and `mise run e2e` must all pass before a step is done.
 - `pgtest.New(t)` gives a test its own empty database. Browser tests use `matchy_e2e`, created again on each run.
+- The browser tests' database is seeded. `complete()` in `people.ts` fills in a profile without the forms.
 - Browser tests read real emails from the mail catcher, with the helpers in `e2e/tests/people.ts`.
 - Chrome prints every 4xx answer in the console, and a page can't prevent that. Avoid needless ones with checks in the form. Tests that provoke one set `refusalsExpected`.
 - Browser tests import `test` from `e2e/tests/test.ts`, which fails on console errors and warnings.

@@ -17,6 +17,7 @@ import (
 	"matchy/internal/adapter/photos"
 	"matchy/internal/adapter/postgres"
 	"matchy/internal/adapter/postgres/pgtest"
+	"matchy/internal/adapter/realtime"
 	"matchy/internal/domain"
 	"matchy/internal/platform/password"
 	"matchy/internal/platform/wordlist"
@@ -80,7 +81,12 @@ func newSite(t *testing.T) *site {
 	}
 	s := &site{t: t, outbox: &outbox{}, now: time.Now(), logs: &bytes.Buffer{}}
 	clock := func() time.Time { return s.now }
-	accounts := &usecase.Accounts{Store: postgres.Accounts{Pool: pool}, Mail: s.outbox,
+	log := slog.New(slog.NewTextHandler(s.logs, nil))
+	peopleStore := postgres.People{Pool: pool}
+	hub := realtime.New(realtime.Options{Log: log, BaseURL: testURL, Now: clock,
+		Encode: EncodeEvent, Seen: peopleStore.SaveLastSeen})
+	t.Cleanup(func() { hub.Close(context.Background()) })
+	accounts := &usecase.Accounts{Store: postgres.Accounts{Pool: pool}, Mail: s.outbox, Live: hub,
 		Passwords: password.New(), Common: words.Contains, Now: clock}
 	if _, err := postgres.LoadPlaces(context.Background(), pool, testPlaces); err != nil {
 		t.Fatal(err)
@@ -90,16 +96,16 @@ func newSite(t *testing.T) *site {
 	if err != nil {
 		t.Fatal(err)
 	}
-	log := slog.New(slog.NewTextHandler(s.logs, nil))
 	profiles := &usecase.Profiles{Store: postgres.Profiles{Pool: pool}, Files: files, Now: clock, Log: log}
-	people := &usecase.People{Store: postgres.People{Pool: pool}, Profiles: postgres.Profiles{Pool: pool}, Now: clock}
+	people := &usecase.People{Store: peopleStore, Profiles: postgres.Profiles{Pool: pool},
+		News: postgres.Notifications{Pool: pool}, Live: hub, Now: clock}
 	s.exec = func(query string, args ...any) {
 		t.Helper()
 		if _, err := pool.Exec(context.Background(), query, args...); err != nil {
 			t.Fatal(err)
 		}
 	}
-	s.h = New(Options{Profiles: profiles, People: people, Log: log, BaseURL: testURL, Accounts: accounts,
+	s.h = New(Options{Profiles: profiles, People: people, Hub: hub, Log: log, BaseURL: testURL, Accounts: accounts,
 		Now: clock, Ping: pool.Ping, Web: fstest.MapFS{}})
 	s.count = func(query string, args ...any) int {
 		t.Helper()

@@ -3,17 +3,29 @@ import { Link, NavLink } from 'react-router'
 import { ApiError } from '../api/client'
 import { Logo } from '../mochi/marks'
 import { useSession } from '../session/session'
+import { useLive } from '../live/live'
 import { Button, ButtonLink } from './Button'
+import { Toasts } from './Toasts'
 import { Notice } from './Notice'
 
 const places = [
   { to: '/browse', label: 'Meet' },
   { to: '/search', label: 'Search' },
-]
+  { to: '/activity', label: 'Activity' },
+  { to: '/news', label: 'News', count: 'notifications' },
+] as const
+
+const Count = ({ n }: { n: number }) => (
+  <span className="blob ml-1.5 bg-sakura px-2 text-sm font-extrabold text-night">
+    {n > 99 ? '99+' : n}
+    <span className="sr-only"> unread</span>
+  </span>
+)
 
 /** The frame of every page, including the error pages. */
 export function Layout({ children }: { children: ReactNode }) {
   const { user, signOut } = useSession()
+  const { unread } = useLive()
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
 
@@ -61,15 +73,19 @@ export function Layout({ children }: { children: ReactNode }) {
         </nav>
         {user && (
           <nav aria-label="Main" className="order-last flex w-full flex-wrap gap-x-5 md:order-none md:w-auto md:flex-1">
-            {places.map(({ to, label }) => (
+            {places.map(({ to, label, ...rest }) => {
+              const count = 'count' in rest ? rest.count : undefined
+              return (
               <NavLink
                 key={to}
                 to={to}
                 className="flex min-h-11 items-center font-bold underline-offset-8 aria-[current=page]:text-matcha aria-[current=page]:underline"
               >
                 {label}
+                {count !== undefined && unread[count] > 0 && <Count n={unread[count]} />}
               </NavLink>
-            ))}
+              )
+            })}
           </nav>
         )}
       </header>
@@ -81,6 +97,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {problem && <Notice kind="problem">{problem}</Notice>}
         {children}
       </main>
+      {user && <Toasts />}
       <footer className="px-4 py-6 text-sm text-rice-dim sm:px-8">Matchy, a 42 school project.</footer>
     </div>
   )

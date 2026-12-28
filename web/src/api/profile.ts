@@ -20,6 +20,8 @@ export type OwnProfile = {
   location: { place: Place; gps: boolean } | null
   /** The profile picture comes first. */
   photos: string[]
+  /** From 0 to 100. Everyone can see it. */
+  fame: number
   missing: Missing[]
 }
 

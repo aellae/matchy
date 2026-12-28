@@ -45,7 +45,7 @@ var (
 
 func candidate(name string, north float64, age int, squishers, visitors int, tags ...string) Candidate {
 	return Candidate{Username: name, BirthDate: today.AddDate(-age, 0, 0), Squishers: squishers, Visitors: visitors,
-		Tags: tags, Place: Place{Point: Point{rome.Latitude + north/111.2, rome.Longitude}}}
+		Tags: tags, Place: Place{ID: 1, Point: Point{rome.Latitude + north/111.2, rome.Longitude}}}
 }
 
 func TestChoose(t *testing.T) {

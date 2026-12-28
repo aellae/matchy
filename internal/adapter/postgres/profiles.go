@@ -32,12 +32,13 @@ func (s Profiles) Get(ctx context.Context, accountID string) (domain.Profile, er
 			p.latitude, p.longitude, p.gps_consent_at IS NOT NULL, pl.id, pl.name, pl.region, pl.country,
 			ARRAY(SELECT gender FROM profile_seeks WHERE user_id = u.id ORDER BY gender),
 			ARRAY(SELECT t.name FROM profile_tags pt JOIN tags t ON t.id = pt.tag_id WHERE pt.user_id = u.id ORDER BY t.name),
-			ARRAY(SELECT id::text FROM photos WHERE user_id = u.id ORDER BY position, id)
+			ARRAY(SELECT id::text FROM photos WHERE user_id = u.id ORDER BY position, id),
+			`+fameColumns+`
 		FROM users u JOIN profiles p ON p.user_id = u.id LEFT JOIN places pl ON pl.id = p.place_id
 		WHERE u.id = $1`, accountID).Scan(
 		&a.ID, &a.Username, &a.Email, &a.FirstName, &a.LastName, &a.BirthDate, &a.PasswordHash, &a.Confirmed,
 		&p.Details.Gender, &p.Details.Bio, &lat, &lon, &gps, &placeID, &name, &region, &country,
-		&p.Details.Seeks, &p.Details.Tags, &p.PhotoIDs)
+		&p.Details.Seeks, &p.Details.Tags, &p.PhotoIDs, &p.Squishers, &p.Visitors)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return p, errNoAccount
 	}
@@ -138,6 +139,14 @@ func (s Profiles) SetMainPhoto(ctx context.Context, accountID, photoID string) e
 	return err
 }
 
+// MaySeePhoto implements port.Profiles.
+func (s Profiles) MaySeePhoto(ctx context.Context, viewerID, photoID string) (bool, error) {
+	var ok bool
+	err := s.Pool.QueryRow(ctx, `SELECT EXISTS (SELECT FROM photos ph WHERE ph.id = $2::text::uuid
+		AND NOT `+blocked("$1", "ph.user_id")+`)`, viewerID, photoID).Scan(&ok)
+	return ok, err
+}
+
 // startsWith builds a LIKE pattern in which the text itself has no wildcards.
 func startsWith(text string) string {
 	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(text) + "%"
@@ -190,7 +199,8 @@ func (s Profiles) onePlace(ctx context.Context, query string, args ...any) (doma
 
 // Place implements port.Profiles.
 func (s Profiles) Place(ctx context.Context, id int) (domain.Place, error) {
-	return s.onePlace(ctx, `SELECT `+placeColumns+` FROM places pl WHERE pl.id = $1`, id)
+	// As a bigint, or a number too large for the column would be an error.
+	return s.onePlace(ctx, `SELECT `+placeColumns+` FROM places pl WHERE pl.id = $1::bigint`, id)
 }
 
 // NearestPlace implements port.Profiles. It looks close by first, where the

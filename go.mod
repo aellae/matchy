@@ -3,6 +3,7 @@ module matchy
 go 1.27
 
 require (
+	github.com/coder/websocket v1.8.17
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.14.1
 	github.com/pressly/goose/v3 v3.30.2

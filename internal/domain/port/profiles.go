@@ -26,6 +26,10 @@ type Profiles interface {
 	// SetMainPhoto makes a picture of this account its profile picture.
 	SetMainPhoto(ctx context.Context, accountID, photoID string) error
 
+	// MaySeePhoto reports whether the picture exists and there is no block
+	// between its owner and the viewer.
+	MaySeePhoto(ctx context.Context, viewerID, photoID string) (bool, error)
+
 	// SearchTags returns the most used tags that start with prefix.
 	SearchTags(ctx context.Context, prefix string, limit int) ([]string, error)
 	SearchPlaces(ctx context.Context, prefix string, limit int) ([]domain.Place, error)

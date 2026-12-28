@@ -12,6 +12,8 @@ import (
 type People struct {
 	Store    port.People
 	Profiles port.Profiles
+	News     port.Notifications
+	Live     port.Live
 	Now      func() time.Time
 }
 
@@ -72,4 +74,129 @@ func (p *People) find(ctx context.Context, accountID string, q domain.PeopleQuer
 	start := min(max(offset, 0), len(all))
 	found.Total, found.People = len(all), all[start:min(start+PageSize, len(all))]
 	return found, nil
+}
+
+// Seen is a whole profile, seen from where the viewer stands.
+type Seen struct {
+	Person domain.Person
+	domain.Stranger
+}
+
+const encounterLimit = 200
+
+// Look returns someone's profile without counting as a visit.
+func (p *People) Look(ctx context.Context, viewerID, username string) (Seen, bool, error) {
+	var seen Seen
+	viewer, err := p.viewer(ctx, viewerID)
+	if err != nil {
+		return seen, false, err
+	}
+	if !domain.ValidUsername(username) {
+		return seen, false, domain.ErrNoPerson
+	}
+	stranger, err := p.Store.Look(ctx, viewerID, username)
+	if err != nil {
+		return seen, false, err
+	}
+	if err := stranger.Relation.MayMeet(); err != nil {
+		return seen, false, err
+	}
+	return Seen{stranger.See(viewer, p.Now()), stranger}, p.Live.Online(stranger.ID), nil
+}
+
+// act stores what someone does to another person and tells the open pages of
+// both, once it is stored.
+func (p *People) act(ctx context.Context, actor domain.Account, username string, decide port.Decide) error {
+	if !domain.ValidUsername(username) {
+		return domain.ErrNoPerson
+	}
+	changed := false
+	done, err := p.Store.Act(ctx, actor.ID, username, p.Now(), func(r domain.Relation) (domain.Outcome, error) {
+		o, err := decide(r)
+		changed = o.Squish || o.Unsquish || o.Block
+		return o, err
+	})
+	if err != nil {
+		return err
+	}
+	if n := done.Notification; n != nil {
+		p.Live.Send(done.OtherID, port.Event{Kind: port.EventNotification, Username: n.Username, Notification: n})
+	}
+	if changed {
+		p.Live.Send(done.OtherID, port.Event{Kind: port.EventChanged, Username: actor.Username})
+		p.Live.Send(actor.ID, port.Event{Kind: port.EventChanged, Username: username})
+	}
+	return nil
+}
+
+// Visit records a look at someone's profile.
+func (p *People) Visit(ctx context.Context, actor domain.Account, username string) error {
+	if _, err := p.viewer(ctx, actor.ID); err != nil {
+		return err
+	}
+	return p.act(ctx, actor, username, domain.Relation.Visit)
+}
+
+// Squish likes someone. If they already did the same, it is a match.
+func (p *People) Squish(ctx context.Context, actor domain.Account, username string) error {
+	viewer, err := p.viewer(ctx, actor.ID)
+	if err != nil {
+		return err
+	}
+	return p.act(ctx, actor, username, func(r domain.Relation) (domain.Outcome, error) {
+		return r.Squish(len(viewer.PhotoIDs) > 0)
+	})
+}
+
+// Unsquish takes a squish back and ends a match.
+func (p *People) Unsquish(ctx context.Context, actor domain.Account, username string) error {
+	return p.act(ctx, actor, username, domain.Relation.Unsquish)
+}
+
+// Block separates two people completely.
+func (p *People) Block(ctx context.Context, actor domain.Account, username string) error {
+	return p.act(ctx, actor, username, domain.Relation.Block)
+}
+
+// Unblock ends a block that the actor made.
+func (p *People) Unblock(ctx context.Context, actor domain.Account, username string) error {
+	return p.act(ctx, actor, username, domain.Relation.Unblock)
+}
+
+// Report records that an account looks fake.
+func (p *People) Report(ctx context.Context, actor domain.Account, username string) error {
+	return p.act(ctx, actor, username, domain.Relation.Report)
+}
+
+// Met is someone from a list of encounters.
+type Met struct {
+	domain.Person
+	At time.Time
+}
+
+// Encounters lists who visited or squished whom, newest first.
+func (p *People) Encounters(ctx context.Context, accountID string, kind domain.EncounterKind) ([]Met, error) {
+	viewer, err := p.Profiles.Get(ctx, accountID)
+	if err != nil {
+		return nil, err
+	}
+	found, err := p.Store.Encounters(ctx, accountID, kind, encounterLimit)
+	if err != nil {
+		return nil, err
+	}
+	met := make([]Met, len(found))
+	for i, e := range found {
+		met[i] = Met{e.See(viewer, p.Now()), e.At}
+	}
+	return met, nil
+}
+
+// MarkRead marks notifications of this person as seen.
+func (p *People) MarkRead(ctx context.Context, accountID string, ids []int64) error {
+	if err := p.News.MarkRead(ctx, accountID, ids, p.Now()); err != nil {
+		return err
+	}
+	// Other tabs show the count too.
+	p.Live.Send(accountID, port.Event{Kind: port.EventChanged})
+	return nil
 }

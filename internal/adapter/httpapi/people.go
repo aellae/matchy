@@ -13,26 +13,32 @@ import (
 // personBody is what lists show of someone else. Never add an email, a date of
 // birth or coordinates.
 type personBody struct {
-	Username    string        `json:"username"`
-	FirstName   string        `json:"firstName"`
-	Age         int           `json:"age"`
-	Gender      domain.Gender `json:"gender"`
-	Place       string        `json:"place"`
-	Km          int           `json:"km"`
-	Fame        int           `json:"fame"`
-	Photo       string        `json:"photo"`
-	Tags        []string      `json:"tags"`
-	Common      []string      `json:"common"`
-	Squished    bool          `json:"squished"`
-	SquishedYou bool          `json:"squishedYou"`
+	Username  string        `json:"username"`
+	FirstName string        `json:"firstName"`
+	Age       int           `json:"age"`
+	Gender    domain.Gender `json:"gender"`
+	Place     string        `json:"place"`
+	// Km is null when one of the two has no location.
+	Km          *int     `json:"km"`
+	Fame        int      `json:"fame"`
+	Photo       string   `json:"photo"`
+	Tags        []string `json:"tags"`
+	Common      []string `json:"common"`
+	Squished    bool     `json:"squished"`
+	SquishedYou bool     `json:"squishedYou"`
 }
 
 func newPersonBody(p domain.Person) personBody {
-	return personBody{
+	body := personBody{
 		Username: p.Username, FirstName: p.FirstName, Age: p.Age, Gender: p.Gender, Place: p.Place.Label(),
-		Km: int(math.Round(p.Km)), Fame: p.Fame, Photo: p.PhotoID, Tags: p.Tags, Common: p.Common,
+		Fame: p.Fame, Photo: p.PhotoID, Tags: p.Tags, Common: p.Common,
 		Squished: p.Squished, SquishedYou: p.SquishedYou,
 	}
+	if p.Km >= 0 {
+		km := int(math.Round(p.Km))
+		body.Km = &km
+	}
+	return body
 }
 
 type foundBody struct {
