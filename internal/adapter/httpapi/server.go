@@ -22,7 +22,10 @@ type Options struct {
 	BaseURL  string
 	Accounts *usecase.Accounts
 	Profiles *usecase.Profiles
+	People   *usecase.People
 	Now      func() time.Time
+	// RateLimitScale multiplies the rate limits. Zero counts as 1.
+	RateLimitScale int
 	// Web holds the built client, with index.html at its root.
 	Web fs.FS
 	// Ping checks that the database answers.
@@ -35,6 +38,7 @@ type server struct {
 	https    bool
 	accounts *usecase.Accounts
 	profiles *usecase.Profiles
+	people   *usecase.People
 	now      func() time.Time
 	limits   limits
 	web      fs.FS
@@ -46,7 +50,7 @@ type server struct {
 func New(o Options) http.Handler {
 	s := &server{
 		log: o.Log, baseURL: o.BaseURL, https: strings.HasPrefix(o.BaseURL, "https://"),
-		accounts: o.Accounts, profiles: o.Profiles, now: o.Now, limits: newLimits(o.Now), web: o.Web, ping: o.Ping, mux: http.NewServeMux(),
+		accounts: o.Accounts, profiles: o.Profiles, people: o.People, now: o.Now, limits: newLimits(o.Now, max(o.RateLimitScale, 1)), web: o.Web, ping: o.Ping, mux: http.NewServeMux(),
 	}
 	for pattern, h := range map[string]handler{
 		"GET /api/health":                 s.health,
@@ -72,6 +76,9 @@ func New(o Options) http.Handler {
 		"GET /api/photos/{id}":              s.signedIn(s.photo),
 		"GET /api/tags":                     s.signedIn(s.searchTags),
 		"GET /api/places":                   s.signedIn(s.searchPlaces),
+
+		"GET /api/suggestions": s.signedIn(s.suggestions),
+		"GET /api/search":      s.signedIn(s.search),
 	} {
 		s.mux.Handle(pattern, s.handle(h))
 	}

@@ -8,7 +8,7 @@ A dating website where two mochi meet, squish together and become a heart. Peopl
 
 This is the 42 school project **Web Matcha**, based on version 6.2 of the subject ([en.subject.pdf](en.subject.pdf)). It covers the whole mandatory part and all five bonuses.
 
-> **Status:** steps 1 to 5 of 15 are done: the foundations, the design system, accounts, profiles and 600 demo profiles. You can join, sign in and fill in your own profile. Browsing comes next. The rest of this document describes the finished project, and the [roadmap](#roadmap) shows what works.
+> **Status:** steps 1 to 6 of 15 are done: you can join, fill in your profile, and find people by suggestion or search. Visiting and squishing them comes next. The rest of this document describes the finished project, and the [roadmap](#roadmap) shows what works.
 
 ## Contents
 
@@ -256,7 +256,7 @@ A box is ticked only when the feature works and is tested.
 - [x] **3. Accounts:** registration, email confirmation, sign-in, reset, sign-out
 - [x] **4. Profile:** details, tags, pictures, location by consent or by hand
 - [x] **5. Demo data:** 600 profiles
-- [ ] **6. Browsing and search:** matching, sorting, filters
+- [x] **6. Browsing and search:** matching, sorting, filters
 - [ ] **7. Profile view:** visits, squishes, fame, online status, reports, blocks
 - [ ] **8. Notifications:** all five, in real time
 - [ ] **9. Chat:** between matches, in real time

@@ -23,6 +23,9 @@ type Config struct {
 	// UploadDir holds the pictures of the users.
 	UploadDir string
 	LogLevel  slog.Level
+	// RateLimitScale multiplies every rate limit. Only for browser tests, which
+	// all come from one address.
+	RateLimitScale int
 
 	SMTPHost, SMTPUser, SMTPPass string
 	SMTPPort                     int
@@ -61,6 +64,8 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	cfg.Port = number("PORT", "3042")
 	cfg.SMTPPort = number("SMTP_PORT", "1026")
+
+	cfg.RateLimitScale = number("RATE_LIMIT_SCALE", "1")
 
 	from, err := mail.ParseAddress(get("MAIL_FROM", "Matchy <no-reply@matchy.local>"))
 	if err != nil {

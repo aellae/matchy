@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"matchy/internal/adapter/postgres"
 	"matchy/internal/domain"
 )
 
@@ -204,4 +205,34 @@ func pickPhotoCount(rnd *rand.Rand) int {
 func asciiName(name string) string {
 	plain := []rune(domain.SearchForm(name))
 	return string(slices.DeleteFunc(plain, func(r rune) bool { return r < 'a' || r > 'z' }))
+}
+
+// visits lets the demo people look at each other, so that fame differs and some
+// of them match. They only visit people they could meet.
+func visits(all []domain.Profile) []postgres.DemoVisit {
+	rnd := rand.New(rand.NewPCG(7, 2024))
+	charm := make([]float64, len(all))
+	for i := range charm {
+		charm[i] = 0.05 + 0.85*rnd.Float64()
+	}
+	var found []postgres.DemoVisit
+	for i, from := range all {
+		wanted := 10 + rnd.IntN(50)
+		for _, j := range rnd.Perm(len(all)) {
+			if wanted == 0 {
+				break
+			}
+			if i == j || !from.Details.WouldMeet(all[j].Details) {
+				continue
+			}
+			wanted--
+			found = append(found, postgres.DemoVisit{
+				From: from.Account.Username, To: all[j].Account.Username,
+				// Nobody can squish without a picture.
+				Squish: len(from.PhotoIDs) > 0 && rnd.Float64() < charm[j],
+				Ago:    time.Duration(1+rnd.IntN(60*24*60)) * time.Minute,
+			})
+		}
+	}
+	return found
 }

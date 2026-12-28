@@ -1,11 +1,9 @@
-import { useState } from 'react'
-import { removeLocation, searchPlaces, setPlace, setPosition } from '../../api/profile'
+import { removeLocation, setPlace, setPosition } from '../../api/profile'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
-import { Field } from '../../components/Field'
 import { Notice } from '../../components/Notice'
+import { PlaceSearch } from '../../components/PlaceSearch'
 import { useAction } from '../../forms/useAction'
-import { useSuggestions } from '../../forms/useSuggestions'
 import type { CardProps } from './ProfilePage'
 
 const askDevice = () =>
@@ -14,9 +12,7 @@ const askDevice = () =>
   })
 
 export function LocationCard({ profile, onChange }: CardProps) {
-  const [text, setText] = useState('')
   const { busy, problem, run, setProblem } = useAction()
-  const places = useSuggestions(text, searchPlaces)
   const { location } = profile
 
   const locate = () =>
@@ -53,37 +49,11 @@ export function LocationCard({ profile, onChange }: CardProps) {
       )}
       {problem && <Notice kind="problem">{problem}</Notice>}
 
-      <div className="flex flex-col gap-2">
-        <Field
-          label={location ? 'Choose another city or neighbourhood' : 'City or neighbourhood'}
-          type="search"
-          value={text}
-          maxLength={80}
-          autoComplete="off"
-          onChange={(event) => setText(event.target.value)}
-        />
-        {places.length > 0 && (
-          <ul aria-label="Matching places" className="flex flex-col gap-1">
-            {places.map((place) => (
-              <li key={place.id}>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    void run(async () => {
-                      onChange(await setPlace(place.id))
-                      setText('')
-                    })
-                  }
-                  className="min-h-11 w-full cursor-pointer rounded-xl bg-night-high px-4 py-2 text-left hover:text-matcha"
-                >
-                  {place.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      <PlaceSearch
+        label={location ? 'Choose another city or neighbourhood' : 'City or neighbourhood'}
+        disabled={busy}
+        onChoose={(place) => void run(async () => onChange(await setPlace(place.id)))}
+      />
 
       <div className="flex flex-col gap-3 border-t-2 border-night-high pt-5">
         <p className="text-sm text-rice-dim">

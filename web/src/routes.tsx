@@ -7,6 +7,7 @@ import { Register } from './pages/accounts/Register'
 import { SignIn } from './pages/accounts/SignIn'
 import { Home } from './pages/Home'
 import { Crashed, NotFound } from './pages/Problem'
+import { PeoplePage } from './pages/people/PeoplePage'
 import { ProfilePage } from './pages/profile/ProfilePage'
 import { useSession } from './session/session'
 
@@ -40,7 +41,15 @@ export const routes: RouteObject[] = [
           { path: '/confirm', element: <Confirm /> },
           { path: '/confirm-email', element: <ConfirmNewEmail /> },
           { path: '/reset', element: <Reset /> },
-          { element: <ForMembers />, children: [{ path: '/profile', element: <ProfilePage /> }] },
+          {
+            element: <ForMembers />,
+            children: [
+              { path: '/profile', element: <ProfilePage /> },
+              // The keys keep one list from showing for a moment as the other.
+              { path: '/browse', element: <PeoplePage key="suggestions" list="suggestions" /> },
+              { path: '/search', element: <PeoplePage key="search" list="search" /> },
+            ],
+          },
           {
             element: <ForVisitors />,
             children: [

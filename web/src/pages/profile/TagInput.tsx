@@ -7,10 +7,16 @@ import { useSuggestions } from '../../forms/useSuggestions'
 const maxTags = 10
 const clean = (text: string) => text.trim().replace(/^#/, '').toLowerCase()
 
-type Props = { tags: string[]; onChange: (tags: string[]) => void; error?: string }
+type Props = { label?: string; hint?: string; tags: string[]; onChange: (tags: string[]) => void; error?: string }
 
 /** Tags as removable pills, with popular ones suggested while typing. */
-export function TagInput({ tags, onChange, error }: Props) {
+export function TagInput({
+  label = 'Interests',
+  hint = `Up to ${maxTags}, such as #vegan or #geek. Press Enter after each one.`,
+  tags,
+  onChange,
+  error,
+}: Props) {
   const [text, setText] = useState('')
   const [problem, setProblem] = useState('')
   const suggestions = useSuggestions(text, searchTags).filter((tag) => !tags.includes(tag))
@@ -33,8 +39,8 @@ export function TagInput({ tags, onChange, error }: Props) {
         <div className="flex items-end gap-2">
           <div className="min-w-0 flex-1">
             <Field
-              label="Interests"
-              hint={`Up to ${maxTags}, such as #vegan or #geek. Press Enter after each one.`}
+              label={label}
+              hint={hint}
               error={problem || error}
               name="newTag"
               value={text}
@@ -62,7 +68,7 @@ export function TagInput({ tags, onChange, error }: Props) {
         <p className="text-sm text-rice-dim">That’s all {maxTags}. Remove one to add another.</p>
       )}
       {tags.length > 0 && (
-        <ul aria-label="Your interests" className="flex flex-wrap gap-2">
+        <ul aria-label={label === 'Interests' ? 'Your interests' : label} className="flex flex-wrap gap-2">
           {tags.map((tag) => (
             <li key={tag}>
               <button

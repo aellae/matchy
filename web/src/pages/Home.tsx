@@ -17,12 +17,15 @@ export function Home() {
         <h1 className="text-4xl leading-tight sm:text-5xl">{user ? `Hi, ${user.firstName}!` : 'Two mochi, one heart'}</h1>
         <p className="text-lg text-rice-dim">
           {user
-            ? 'Tell others who you are, and soon you can start meeting them.'
+            ? 'Somebody out there likes what you like. Go and say hello.'
             : 'Meet people nearby who like what you like. Squish each other, and it’s a match.'}
         </p>
         {user && (
-          <div>
-            <ButtonLink to="/profile">My profile</ButtonLink>
+          <div className="flex flex-wrap justify-center gap-3">
+            <ButtonLink to="/browse">Meet people</ButtonLink>
+            <ButtonLink to="/profile" look="quiet">
+              My profile
+            </ButtonLink>
           </div>
         )}
         {user === null && (

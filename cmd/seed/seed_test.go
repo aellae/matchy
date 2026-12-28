@@ -18,16 +18,22 @@ import (
 
 func nothingCommon(string) bool { return false }
 
-func TestPeople(t *testing.T) {
-	places, err := placedata.Load()
+func places(t *testing.T) []domain.Place {
+	t.Helper()
+	all, err := placedata.Load()
 	if err != nil {
 		t.Fatal(err)
 	}
+	return all
+}
+
+func TestPeople(t *testing.T) {
+	world := places(t)
 	// 29 February is the hardest day for ages.
 	for _, now := range []time.Time{
 		time.Date(2026, 12, 27, 12, 0, 0, 0, time.UTC), time.Date(2028, 2, 29, 12, 0, 0, 0, time.UTC),
 	} {
-		all, err := people(population, now, places, nothingCommon)
+		all, err := people(population, now, world, nothingCommon)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -81,6 +87,32 @@ func TestSeed(t *testing.T) {
 	}
 	if first.profiles != 30 || first.pictures < 30 {
 		t.Errorf("the first run added %+v", first)
+	}
+
+	// The database and the domain must agree about who fits.
+	all, err := people(30, now, places(t), nothingCommon)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, me := range all {
+		a, err := postgres.Accounts{Pool: pool}.ByUsername(ctx, me.Account.Username)
+		if err != nil {
+			t.Fatal(err)
+		}
+		found, err := postgres.People{Pool: pool}.Candidates(ctx, a.ID, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fits := map[string]bool{}
+		for _, c := range found {
+			fits[c.Username] = true
+		}
+		for _, other := range all {
+			want := me.Account.Username != other.Account.Username && me.Details.WouldMeet(other.Details)
+			if fits[other.Account.Username] != want {
+				t.Errorf("%v and %v: the database says %v", me.Details, other.Details, !want)
+			}
+		}
 	}
 
 	// A second run repairs, and never doubles.

@@ -87,12 +87,13 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		return fmt.Errorf("opening UPLOAD_DIR: %w", err)
 	}
 	profiles := &usecase.Profiles{Store: postgres.Profiles{Pool: pool}, Files: files, Now: time.Now, Log: log}
+	people := &usecase.People{Store: postgres.People{Pool: pool}, Profiles: postgres.Profiles{Pool: pool}, Now: time.Now}
 	go cleanUp(ctx, accounts, log)
 
 	srv := &http.Server{
 		Addr: fmt.Sprintf(":%d", cfg.Port),
 		Handler: httpapi.New(httpapi.Options{
-			Log: log, BaseURL: cfg.BaseURL, Accounts: accounts, Profiles: profiles, Now: time.Now,
+			Log: log, BaseURL: cfg.BaseURL, RateLimitScale: cfg.RateLimitScale, Accounts: accounts, Profiles: profiles, People: people, Now: time.Now,
 			Web: os.DirFS(cfg.WebDir), Ping: pool.Ping,
 		}),
 		// Slow or idle connections must not pile up.

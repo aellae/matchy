@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import { expect } from './test.ts'
 
@@ -56,4 +57,18 @@ export async function enter(page: Page, username: string) {
   await expect(page.getByRole('heading', { name: 'You’re in!' })).toBeVisible()
   await signIn(page, username)
   await expect(page.getByRole('heading', { name: 'Hi, Momo!' })).toBeVisible()
+}
+
+/** Fills in the rest of a new profile through the server: other tests cover the forms. */
+export async function complete(page: Page, { gender = 'woman', seeks = [] as string[], place = 'florence', picture = true } = {}) {
+  const { csrfToken } = await (await page.request.get('/api/session')).json()
+  const headers = { 'X-CSRF-Token': csrfToken as string, Origin: 'http://localhost:3142' }
+  const [{ id }] = await (await page.request.get(`/api/places?q=${place}`)).json()
+  const details = { gender, seeks, bio: 'I paint mochi.', tags: ['tea', 'painting', 'cats'] }
+  expect((await page.request.put('/api/profile', { headers, data: details })).ok()).toBe(true)
+  expect((await page.request.put('/api/profile/location', { headers, data: { placeId: id } })).ok()).toBe(true)
+  if (!picture) return
+  const data = await readFile('../art/frames/frame-14.png')
+  const sent = await page.request.post('/api/profile/photos', { headers: { ...headers, 'Content-Type': 'image/png' }, data })
+  expect(sent.ok()).toBe(true)
 }

@@ -65,6 +65,7 @@ type site struct {
 	now     time.Time
 	logs    *bytes.Buffer
 	count   func(query string, args ...any) int
+	exec    func(query string, args ...any)
 }
 
 func newSite(t *testing.T) *site {
@@ -91,7 +92,14 @@ func newSite(t *testing.T) *site {
 	}
 	log := slog.New(slog.NewTextHandler(s.logs, nil))
 	profiles := &usecase.Profiles{Store: postgres.Profiles{Pool: pool}, Files: files, Now: clock, Log: log}
-	s.h = New(Options{Profiles: profiles, Log: log, BaseURL: testURL, Accounts: accounts,
+	people := &usecase.People{Store: postgres.People{Pool: pool}, Profiles: postgres.Profiles{Pool: pool}, Now: clock}
+	s.exec = func(query string, args ...any) {
+		t.Helper()
+		if _, err := pool.Exec(context.Background(), query, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.h = New(Options{Profiles: profiles, People: people, Log: log, BaseURL: testURL, Accounts: accounts,
 		Now: clock, Ping: pool.Ping, Web: fstest.MapFS{}})
 	s.count = func(query string, args ...any) int {
 		t.Helper()

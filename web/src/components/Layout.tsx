@@ -1,10 +1,15 @@
 import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Link, NavLink } from 'react-router'
 import { ApiError } from '../api/client'
 import { Logo } from '../mochi/marks'
 import { useSession } from '../session/session'
 import { Button, ButtonLink } from './Button'
 import { Notice } from './Notice'
+
+const places = [
+  { to: '/browse', label: 'Meet' },
+  { to: '/search', label: 'Search' },
+]
 
 /** The frame of every page, including the error pages. */
 export function Layout({ children }: { children: ReactNode }) {
@@ -32,12 +37,12 @@ export function Layout({ children }: { children: ReactNode }) {
       >
         Skip to the content
       </a>
-      <header className="flex items-center justify-between gap-3 px-4 py-3 sm:px-8">
+      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3 sm:px-8">
         <Link to="/" className="shrink-0 rounded-xl">
           <Logo className="h-14 sm:h-16" />
         </Link>
         {/* Empty while we don't know yet, so that nothing flickers. */}
-        <nav aria-label="Account" className="flex min-w-0 items-center gap-3">
+        <nav aria-label="Account" className="flex md:order-last min-w-0 items-center gap-3">
           {user && (
             <>
               <Link to="/profile" className="truncate py-2 font-bold text-matcha underline underline-offset-4">
@@ -54,6 +59,19 @@ export function Layout({ children }: { children: ReactNode }) {
             </ButtonLink>
           )}
         </nav>
+        {user && (
+          <nav aria-label="Main" className="order-last flex w-full flex-wrap gap-x-5 md:order-none md:w-auto md:flex-1">
+            {places.map(({ to, label }) => (
+              <NavLink
+                key={to}
+                to={to}
+                className="flex min-h-11 items-center font-bold underline-offset-8 aria-[current=page]:text-matcha aria-[current=page]:underline"
+              >
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+        )}
       </header>
       <main
         id="content"

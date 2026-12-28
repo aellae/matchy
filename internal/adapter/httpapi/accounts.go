@@ -14,18 +14,19 @@ type limits struct {
 	signInName, signInIP, register, emailAddress, emailIP, links, newEmail, uploads *ratelimit.Limiter
 }
 
-func newLimits(now func() time.Time) limits {
+func newLimits(now func() time.Time, scale int) limits {
+	limit := func(n int, per time.Duration) *ratelimit.Limiter { return ratelimit.New(n*scale, per, now) }
 	return limits{
 		// Per username and address together, so that nobody can lock out
 		// someone else by guessing wrongly on purpose.
-		signInName:   ratelimit.New(10, 15*time.Minute, now),
-		signInIP:     ratelimit.New(100, 15*time.Minute, now),
-		register:     ratelimit.New(40, time.Hour, now),
-		emailAddress: ratelimit.New(5, time.Hour, now),
-		emailIP:      ratelimit.New(40, time.Hour, now),
-		links:        ratelimit.New(60, 15*time.Minute, now),
-		newEmail:     ratelimit.New(10, time.Hour, now),
-		uploads:      ratelimit.New(60, time.Hour, now),
+		signInName:   limit(10, 15*time.Minute),
+		signInIP:     limit(100, 15*time.Minute),
+		register:     limit(40, time.Hour),
+		emailAddress: limit(5, time.Hour),
+		emailIP:      limit(40, time.Hour),
+		links:        limit(60, 15*time.Minute),
+		newEmail:     limit(10, time.Hour),
+		uploads:      limit(60, time.Hour),
 	}
 }
 

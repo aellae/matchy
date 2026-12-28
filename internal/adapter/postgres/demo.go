@@ -63,3 +63,30 @@ func ExistingPhotos(ctx context.Context, pool *pgxpool.Pool, ids []string) (map[
 	}
 	return existing, err
 }
+
+// DemoVisit is one demo person looking at another, and perhaps squishing them.
+type DemoVisit struct {
+	From, To string // Usernames.
+	Squish   bool
+	Ago      time.Duration
+}
+
+// AddDemoVisits adds the visits that never happened yet. A squish is only added
+// along with its visit, so one that was taken back stays that way.
+func AddDemoVisits(ctx context.Context, pool *pgxpool.Pool, visits []DemoVisit, now time.Time) error {
+	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		batch := &pgx.Batch{}
+		for _, v := range visits {
+			batch.Queue(`
+				WITH visit AS (
+					INSERT INTO visits (visitor_id, visited_id, visited_at)
+					SELECT a.id, b.id, $3 FROM users a, users b
+					WHERE a.username = $1 AND b.username = $2 AND a.email LIKE '%@demo.example' AND b.email LIKE '%@demo.example'
+						AND NOT EXISTS (SELECT FROM visits WHERE visitor_id = a.id AND visited_id = b.id)
+					RETURNING visitor_id, visited_id, visited_at)
+				INSERT INTO squishes SELECT * FROM visit WHERE $4 ON CONFLICT DO NOTHING`,
+				v.From, v.To, now.Add(-v.Ago), v.Squish)
+		}
+		return tx.SendBatch(ctx, batch).Close()
+	})
+}
