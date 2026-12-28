@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+import type { Page } from '@playwright/test'
 import { enter, linkFromMail, newName, password } from './people.ts'
 import { expect, expectFrame, test } from './test.ts'
 
@@ -53,6 +55,90 @@ test('adding, ordering and removing pictures', async ({ page }) => {
   expect((await page.request.get(chosen!)).status(), 'a removed picture is gone').toBe(404)
   await page.getByRole('button', { name: 'Remove picture 1' }).click()
   await expect(main).toBeHidden()
+})
+
+const sources = (page: Page) =>
+  page.getByRole('img', { name: /^Your (profile )?picture/ }).evaluateAll((all) => all.map((image) => image.getAttribute('src')))
+
+test('changing the order with buttons and by dragging', async ({ page }) => {
+  await enter(page, newName())
+  await page.goto('/profile')
+  await page.getByLabel('Choose pictures').setInputFiles([picture('05'), picture('14'), picture('01')])
+  await expect(page.getByRole('img', { name: 'Your picture 3' })).toBeVisible()
+  const [a, b, c] = await sources(page)
+
+  await page.getByRole('button', { name: 'Move picture 3 earlier' }).click()
+  await expect.poll(() => sources(page)).toEqual([a, c, b])
+  await expect(page.getByRole('button', { name: 'Move picture 3 later' })).toBeDisabled()
+
+  // Not dragTo: it scrolls between pressing and moving, and then Chrome finds something else under the pointer.
+  await page.getByRole('img', { name: 'Your picture 3' }).hover()
+  const from = (await page.getByRole('img', { name: 'Your picture 3' }).boundingBox())!
+  await page.mouse.down()
+  await page.mouse.move(from.x + from.width / 2 + 10, from.y + from.height / 2 + 10, { steps: 3 })
+  await page.getByRole('img', { name: 'Your profile picture' }).hover()
+  await page.getByRole('img', { name: 'Your profile picture' }).hover()
+  await page.mouse.up()
+  await expect.poll(() => sources(page)).toEqual([b, a, c])
+  await page.reload()
+  await expect.poll(() => sources(page)).toEqual([b, a, c])
+})
+
+test('dropping files on the card adds them, and refuses other files', async ({ page }) => {
+  await enter(page, newName())
+  await page.goto('/profile')
+  const drop = async (name: string, type: string, bytes: Buffer) => {
+    const files = await page.evaluateHandle(
+      ({ name, type, data }) => {
+        const transfer = new DataTransfer()
+        transfer.items.add(new File([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], name, { type }))
+        return transfer
+      },
+      { name, type, data: bytes.toString('base64') },
+    )
+    await page.getByText('or drop them here').dispatchEvent('drop', { dataTransfer: files })
+  }
+  await drop('notes.txt', 'text/plain', Buffer.from('hello'))
+  await expect(page.getByText('Use JPEG, PNG or WebP pictures.')).toBeVisible()
+  await drop('heart.png', 'image/png', await readFile(picture('14')))
+  await expect(page.getByRole('img', { name: 'Your profile picture' })).toBeVisible()
+})
+
+test('turning, cropping and filtering a picture', async ({ page }) => {
+  await enter(page, newName())
+  await page.goto('/profile')
+  await page.getByLabel('Choose pictures').setInputFiles([picture('14')])
+  const main = page.getByRole('img', { name: 'Your profile picture' })
+  await expect(main).toBeVisible()
+  const before = await main.getAttribute('src')
+
+  await page.getByRole('button', { name: 'Edit picture 1' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Edit picture' })
+  await dialog.getByRole('button', { name: 'Turn right' }).click()
+  await dialog.getByRole('radio', { name: 'Square' }).check()
+  await dialog.getByRole('radio', { name: 'Black and white' }).check()
+  const slider = dialog.getByRole('slider', { name: 'Top to bottom' })
+  await dialog.getByRole('slider', { name: 'Frame size' }).press('ArrowLeft')
+  await expect(slider).toHaveValue('0.5')
+  await slider.press('ArrowRight')
+  await expect(slider).toHaveValue('0.55')
+
+  const stage = dialog.getByTestId('stage')
+  await stage.scrollIntoViewIfNeeded()
+  const box = (await stage.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2, box.y + 2, { steps: 4 })
+  await page.mouse.up()
+  await expect(slider).toHaveValue('0')
+
+  await dialog.getByRole('button', { name: 'Save picture' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(main).not.toHaveAttribute('src', before!)
+  await expect
+    .poll(() => main.evaluate((image: HTMLImageElement) => image.naturalWidth > 0 && image.naturalWidth === image.naturalHeight))
+    .toBe(true)
+  await expectFrame(page)
 })
 
 test('the position is asked for only after pressing the button', async ({ page, context }) => {

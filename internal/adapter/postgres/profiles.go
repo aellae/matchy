@@ -139,6 +139,36 @@ func (s Profiles) SetMainPhoto(ctx context.Context, accountID, photoID string) e
 	return err
 }
 
+// OrderPhotos implements port.Profiles.
+func (s Profiles) OrderPhotos(ctx context.Context, accountID string, ids []string) error {
+	return pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
+		// The same lock as for adding one.
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM profiles WHERE user_id = $1 FOR UPDATE`, accountID); err != nil {
+			return err
+		}
+		var same bool
+		if err := tx.QueryRow(ctx, `SELECT ARRAY(SELECT id::text FROM photos WHERE user_id = $1 ORDER BY 1)
+			= ARRAY(SELECT unnest($2::text[]) ORDER BY 1)`, accountID, ids).Scan(&same); err != nil {
+			return err
+		}
+		if !same {
+			return port.ErrOtherPhotos
+		}
+		_, err := tx.Exec(ctx, `UPDATE photos SET position = o.position
+			FROM unnest($2::text[]) WITH ORDINALITY AS o (id, position) WHERE photos.user_id = $1 AND photos.id::text = o.id`, accountID, ids)
+		return err
+	})
+}
+
+// ReplacePhoto implements port.Profiles.
+func (s Profiles) ReplacePhoto(ctx context.Context, accountID, oldID, newID string) error {
+	done, err := s.Pool.Exec(ctx, `UPDATE photos SET id = $3 WHERE user_id = $1 AND id::text = $2`, accountID, oldID, newID)
+	if err == nil && done.RowsAffected() == 0 {
+		return errNoPhoto
+	}
+	return err
+}
+
 // MaySeePhoto implements port.Profiles.
 func (s Profiles) MaySeePhoto(ctx context.Context, viewerID, photoID string) (bool, error) {
 	var ok bool

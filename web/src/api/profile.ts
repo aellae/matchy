@@ -44,6 +44,10 @@ export const removeLocation = () => change('DELETE', '/location')
 export const addPhoto = (file: Blob) => change('POST', '/photos', file)
 export const removePhoto = (id: string) => change('DELETE', `/photos/${id}`)
 export const setMainPhoto = (id: string) => change('PUT', `/photos/${id}/main`)
+export const orderPhotos = (ids: string[]) => change('PUT', '/photos/order', { ids })
+/** Quarter turns to the right, then the part to keep as shares of the turned picture, then a filter. */
+export type PhotoEdit = { turns: number; x: number; y: number; width: number; height: number; filter: string }
+export const editPhoto = (id: string, edit: PhotoEdit) => change('POST', `/photos/${id}/edit`, edit)
 export const photoUrl = (id: string) => `/api/photos/${id}`
 
 export const searchTags = (text: string, signal?: AbortSignal) =>

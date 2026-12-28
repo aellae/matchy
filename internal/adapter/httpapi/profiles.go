@@ -198,6 +198,40 @@ func (s *server) changePhoto(change func(ctx context.Context, accountID, id stri
 	})
 }
 
+func (s *server) orderPhotos(w http.ResponseWriter, r *http.Request, a domain.Account) error {
+	var in struct{ IDs []string }
+	if err := readJSON(w, r, &in); err != nil {
+		return err
+	}
+	for _, id := range in.IDs {
+		if !photoID.MatchString(id) {
+			return domain.NewError(domain.KindInvalid, "These are not your pictures.")
+		}
+	}
+	if err := s.profiles.OrderPhotos(r.Context(), a.ID, in.IDs); err != nil {
+		return err
+	}
+	return s.sendProfile(w, r, a)
+}
+
+func (s *server) editPhoto(w http.ResponseWriter, r *http.Request, a domain.Account) error {
+	var in struct {
+		Turns               int
+		X, Y, Width, Height float64
+		Filter              string
+	}
+	if err := readJSON(w, r, &in); err != nil {
+		return err
+	}
+	if err := allow(s.limits.uploads, a.ID); err != nil {
+		return err
+	}
+	if err := s.profiles.EditPhoto(r.Context(), a.ID, r.PathValue("id"), domain.PhotoEdit(in)); err != nil {
+		return err
+	}
+	return s.sendProfile(w, r, a)
+}
+
 func (s *server) photo(w http.ResponseWriter, r *http.Request, a domain.Account) error {
 	id := r.PathValue("id")
 	if !photoID.MatchString(id) {

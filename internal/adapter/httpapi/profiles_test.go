@@ -248,3 +248,40 @@ func TestProfileNeedsASession(t *testing.T) {
 		}
 	}
 }
+
+func TestArrangingAndEditingPictures(t *testing.T) {
+	s := newSite(t)
+	anna, bob := s.member("anna"), s.member("bob")
+	for range 3 {
+		anna.want(200, "POST", "/api/profile/photos", smallPicture(t))
+	}
+	ids := profileOf(t, anna.want(200, "GET", "/api/profile", nil).Body).Photos
+	turned := []string{ids[2], ids[0], ids[1]}
+	if got := profileOf(t, anna.want(200, "PUT", "/api/profile/photos/order", anything{"ids": turned}).Body).Photos; !slices.Equal(got, turned) {
+		t.Errorf("order: %v, want %v", got, turned)
+	}
+	for _, wrong := range [][]string{{}, ids[:2], {ids[0], ids[0], ids[1]}} {
+		anna.want(409, "PUT", "/api/profile/photos/order", anything{"ids": wrong})
+	}
+	bob.want(409, "PUT", "/api/profile/photos/order", anything{"ids": ids})
+	anna.want(422, "PUT", "/api/profile/photos/order", anything{"ids": []string{"x"}})
+
+	edit := anything{"turns": 1, "x": 0, "y": 0, "width": 1, "height": 1, "filter": "warm"}
+	bob.want(404, "POST", "/api/profile/photos/"+ids[0]+"/edit", edit)
+	got := profileOf(t, anna.want(200, "POST", "/api/profile/photos/"+ids[0]+"/edit", edit).Body).Photos
+	if got[1] == ids[0] || got[0] != turned[0] || got[2] != turned[2] {
+		t.Errorf("after editing: %v, before %v", got, turned)
+	}
+	anna.want(404, "GET", "/api/photos/"+ids[0], nil)
+	anna.want(200, "GET", "/api/photos/"+got[1], nil)
+	if files, err := os.ReadDir(s.uploads); err != nil || len(files) != 3 {
+		t.Errorf("%d files, error %v", len(files), err)
+	}
+	for _, bad := range []anything{
+		{"turns": 4, "width": 1, "height": 1, "filter": "none"}, {"turns": -1, "width": 1, "height": 1, "filter": "none"},
+		{"x": 0.5, "width": 1, "height": 1, "filter": "none"}, {"width": 0, "height": 1, "filter": "none"},
+		{"width": 1, "height": 1, "filter": "../x"}, {"width": 0.5, "height": 0.5, "filter": "none"},
+	} {
+		anna.want(422, "POST", "/api/profile/photos/"+got[0]+"/edit", bad)
+	}
+}

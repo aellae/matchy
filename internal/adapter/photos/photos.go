@@ -79,6 +79,10 @@ func (s *Store) Put(id string, upload io.Reader) error {
 	if err != nil {
 		return err
 	}
+	return s.write(id, picture)
+}
+
+func (s *Store) write(id string, picture []byte) error {
 	if err := os.WriteFile(s.path(id), picture, 0o600); err != nil {
 		return errors.Join(err, s.Remove(id))
 	}

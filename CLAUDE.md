@@ -190,6 +190,8 @@ The two fills and two line colours are the exact paint values from the Procreate
   - Such an account may have no password. Never let the last way in be removed.
   - `e2e/forty-two.ts` plays 42 in the browser tests. `OAUTH_42_URL` exists only for that.
 - **Gallery:** the browser sends crop, rotation and filter as numbers and the server validates and applies them in Go. Dragging always has a button alternative for keyboards and phones.
+  - The order is turn, crop, filter. The filter matrices are in `photos/edit.go` and `profile/edit.ts`; a client test compares them.
+  - An edited picture gets a new id and the old file is deleted.
 - **Map:** separate consent from GPS, off by default. Shift each point by a fixed random offset saved per user: a new offset each time could be averaged away. Blocks and preferences apply here too. Map tiles come from another host, so allow only that host in the CSP, and show its attribution.
 - **Calls:** WebRTC between the two browsers, with our WebSocket only for signalling. Relay a signal only between matches, and end the call if the match ends. Ask for camera and microphone when a call starts or is accepted, never earlier. A direct call shows each side's IP address to the other: say so before the first call.
 - **Dates:** proposed, accepted, declined or cancelled. Changing the time or place needs a new yes. Store times in UTC with the time zone of the place. If the match ends, its future dates are cancelled.
