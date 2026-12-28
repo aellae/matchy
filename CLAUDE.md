@@ -44,7 +44,10 @@ Breaking one of these can fail the project. A security breach scores 0.
 - Each card of the profile page saves its own part, and every change answers with the whole profile.
 - In the client, call the server through `web/src/api/client.ts` only. It turns every failure into an `ApiError` with a message fit to show.
 - Changes that affect several tables (squish and its notification, block and what it ends) run in one transaction, and events are sent only after it commits.
-- One function decides whether two users may interact: neither has blocked the other, and for chat, calls and dates, they are a match. Call it on every message and signal, not only when a page opens.
+- Everything between two people goes through `People.Act` in `postgres/relations.go`: it locks the pair, reads the relation, asks a pure function in `domain/relation.go`, stores the outcome. Add new actions there.
+- The WebSocket only sends to the page. The page sends over HTTP, where every check already is.
+- Events carry news, not state: pages reload counts and lists over HTTP. The hub encodes with `httpapi.EncodeEvent`.
+- One place decides whether two users may interact, `Relation.MayMeet` and `Relation.MayTalk`: neither has blocked the other, and for chat, calls and dates, they are a match. Call it on every message and signal, not only when a page opens.
 - `GET /api/session` returns 200 with `null` when signed out. A 401 there would print an error in the console on every public page.
 
 ## Rules of the app
@@ -74,6 +77,8 @@ Our interpretation, where the subject is silent:
 - Fame counts distinct people. Block pairs are left out. Reports never change it, so it can't be attacked with false reports.
 - A user can report a profile once. A report is only recorded: it doesn't block or hide anyone.
 - Online means at least one open socket. Last visit is saved when the last one closes, after a short grace period, so a page reload doesn't flicker.
+- Only the person who didn't complete a match gets a notification about it. The other sees it at once.
+- While any notification is unread, the same news from the same person refreshes it. Blocking deletes the notifications between the two.
 - Suggestions leave out people already squished. Search includes them.
 - A complete profile has a gender, a biography, at least one tag and a location. A picture isn't required: without one you can browse, but not squish.
 - The profile picture is the first one. Removing it promotes the next.
@@ -192,6 +197,7 @@ The two fills and two line colours are the exact paint values from the Procreate
 - `pgtest.New(t)` gives a test its own empty database. Browser tests use `matchy_e2e`, created again on each run.
 - The browser tests' database is seeded. `complete()` in `people.ts` fills in a profile without the forms.
 - Browser tests read real emails from the mail catcher, with the helpers in `e2e/tests/people.ts`.
+- The `other` fixture is a second person in their own browser, with the same console check.
 - Chrome prints every 4xx answer in the console, and a page can't prevent that. Avoid needless ones with checks in the form. Tests that provoke one set `refusalsExpected`.
 - Browser tests import `test` from `e2e/tests/test.ts`, which fails on console errors and warnings.
 - Test against a real PostgreSQL database, not mocks: the queries are what is being graded.

@@ -8,7 +8,7 @@ A dating website where two mochi meet, squish together and become a heart. Peopl
 
 This is the 42 school project **Web Matcha**, based on version 6.2 of the subject ([en.subject.pdf](en.subject.pdf)). It covers the whole mandatory part and all five bonuses.
 
-> **Status:** steps 1 to 9 of 15 are done. Everything in the mandatory part exists; its final review comes next. The rest of this document describes the finished project, and the [roadmap](#roadmap) shows what works.
+> **Status:** the whole mandatory part works and is tested: steps 1 to 10 of 15. The bonuses come next. The rest of this document describes the finished project, and the [roadmap](#roadmap) shows what works.
 
 ## Contents
 
@@ -169,12 +169,23 @@ e2e/                  browser tests
 | `users`, `sessions`, `email_tokens` | Accounts, sign-ins, confirmation and reset links |
 | `profiles`, `profile_seeks` | Public details, location, and the genders each person wants to meet |
 | `tags`, `profile_tags`, `photos` | Shared tags and pictures |
-| `visits`, `squishes`, `blocks`, `reports` | What people do on each other's profiles |
+| `visits`, `squishes`, `blocks`, `reports`, `mutes` | What people do on each other's profiles. A mute is left by taking back a squish |
 | `messages`, `notifications` | Chat and alerts, with their read state |
 | `places` | Cities and neighbourhoods for manual location, from GeoNames (CC BY 4.0) |
 | `oauth_accounts`, `dates` | Bonus |
 
 A match isn't stored: it exists when there is a squish in both directions, so the two can never disagree.
+
+### One path for everything between two people
+
+Every visit, squish, block, report and message goes through the same transaction, `Act` in [relations.go](internal/adapter/postgres/relations.go):
+
+1. Lock the two profiles, always in the same order, so that two actions at once wait for each other instead of missing a match.
+2. Read the relation: who squished, blocked, muted or reported whom.
+3. Ask the domain what the action changes. The rules in [relation.go](internal/domain/relation.go) are plain functions without a database.
+4. Store everything, including the notification. Only after the commit do the open pages hear about it.
+
+The WebSocket only carries news from the server to the page. Pages change things over HTTP, where sign-in, CSRF, rate limits and validation already apply.
 
 ## How matching works
 
@@ -265,7 +276,7 @@ A box is ticked only when the feature works and is tested.
 - [x] **7. Profile view:** visits, squishes, fame, online status, reports, blocks
 - [x] **8. Notifications:** all five, in real time
 - [x] **9. Chat:** between matches, in real time
-- [ ] **10. Mandatory review:** security, phones, Chrome and Firefox, clean console, full subject checklist
+- [x] **10. Mandatory review:** security, phones, Chrome and Firefox, clean console, full subject checklist
 
 ### Bonus
 
