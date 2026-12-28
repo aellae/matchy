@@ -45,6 +45,16 @@ services:
     depends_on:
       db: { condition: service_healthy }
 
+  # Runs only when asked for, by `mise run seed`.
+  seed:
+    <<: *app
+    profiles: [seed]
+    entrypoint: ["/usr/local/bin/seed"]
+    command: []
+    volumes: ["uploads:/data/uploads"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
   app:
     <<: *app
     ports: ["${PORT:-3042}:3042"]

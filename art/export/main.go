@@ -18,6 +18,9 @@ const (
 	frames = "art/frames"
 	assets = "web/src/mochi/assets"
 	public = "web/public"
+	// The demo profiles have their own copy, because Go can only embed files
+	// below the package that uses them.
+	demo = "cmd/seed/portraits"
 )
 
 // Every pose sits at the bottom centre of a square of this size, so one can
@@ -65,7 +68,7 @@ func main() {
 }
 
 func run() error {
-	for _, dir := range []string{assets, public} {
+	for _, dir := range []string{assets, public, demo} {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			return err
 		}
@@ -93,8 +96,11 @@ func run() error {
 			return fmt.Errorf("portrait %s: nothing is painted at %v", name, inside)
 		}
 		alone := only(sheet, inside)
-		if err := save(assets, "portrait-"+name, tidy(onSquare(alone, painted(alone)))); err != nil {
-			return err
+		portrait := tidy(onSquare(alone, painted(alone)))
+		for _, dir := range []string{assets, demo} {
+			if err := save(dir, "portrait-"+name, portrait); err != nil {
+				return err
+			}
 		}
 	}
 

@@ -41,6 +41,12 @@ description = "Apply missing migrations"
 depends = ["db"]
 run = "go run ./cmd/api migrate"
 
+[tasks.seed]
+description = "Add 600 demo profiles, and their pictures if any are missing"
+depends = ["migrate"]
+# Docker and `mise run dev` share the database but not the folder of pictures.
+run = ["go run ./cmd/seed", "docker compose run --rm --build seed"]
+
 [tasks."deps:web"]
 description = "Install the client packages"
 dir = "web"

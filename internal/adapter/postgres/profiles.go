@@ -53,33 +53,35 @@ func (s Profiles) Get(ctx context.Context, accountID string) (domain.Profile, er
 
 // SaveDetails implements port.Profiles.
 func (s Profiles) SaveDetails(ctx context.Context, accountID string, d domain.Details) error {
-	return pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
-		// This also locks the row, so that two saves can't mix their lists.
-		if _, err := tx.Exec(ctx, `UPDATE profiles SET gender = $2, bio = $3 WHERE user_id = $1`,
-			accountID, d.Gender, d.Bio); err != nil {
+	return pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error { return saveDetails(ctx, tx, accountID, d) })
+}
+
+func saveDetails(ctx context.Context, tx pgx.Tx, accountID string, d domain.Details) error {
+	// This also locks the row, so that two saves can't mix their lists.
+	if _, err := tx.Exec(ctx, `UPDATE profiles SET gender = $2, bio = $3 WHERE user_id = $1`,
+		accountID, d.Gender, d.Bio); err != nil {
+		return err
+	}
+	seeks := make([]string, len(d.Seeks))
+	for i, g := range d.Seeks {
+		seeks[i] = string(g)
+	}
+	for _, q := range []struct {
+		sql  string
+		args []any
+	}{
+		{`DELETE FROM profile_seeks WHERE user_id = $1`, []any{accountID}},
+		{`INSERT INTO profile_seeks (user_id, gender) SELECT $1, unnest($2::text[])`, []any{accountID, seeks}},
+		{`DELETE FROM profile_tags WHERE user_id = $1`, []any{accountID}},
+		// Sorted, so that two people adding the same new tags can't deadlock.
+		{`INSERT INTO tags (name) SELECT unnest($1::text[]) ORDER BY 1 ON CONFLICT DO NOTHING`, []any{d.Tags}},
+		{`INSERT INTO profile_tags (user_id, tag_id) SELECT $1, id FROM tags WHERE name = ANY($2::text[])`, []any{accountID, d.Tags}},
+	} {
+		if _, err := tx.Exec(ctx, q.sql, q.args...); err != nil {
 			return err
 		}
-		seeks := make([]string, len(d.Seeks))
-		for i, g := range d.Seeks {
-			seeks[i] = string(g)
-		}
-		for _, q := range []struct {
-			sql  string
-			args []any
-		}{
-			{`DELETE FROM profile_seeks WHERE user_id = $1`, []any{accountID}},
-			{`INSERT INTO profile_seeks (user_id, gender) SELECT $1, unnest($2::text[])`, []any{accountID, seeks}},
-			{`DELETE FROM profile_tags WHERE user_id = $1`, []any{accountID}},
-			// Sorted, so that two people adding the same new tags can't deadlock.
-			{`INSERT INTO tags (name) SELECT unnest($1::text[]) ORDER BY 1 ON CONFLICT DO NOTHING`, []any{d.Tags}},
-			{`INSERT INTO profile_tags (user_id, tag_id) SELECT $1, id FROM tags WHERE name = ANY($2::text[])`, []any{accountID, d.Tags}},
-		} {
-			if _, err := tx.Exec(ctx, q.sql, q.args...); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
+	}
+	return nil
 }
 
 // SaveLocation implements port.Profiles.
