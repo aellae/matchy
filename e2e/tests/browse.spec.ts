@@ -98,3 +98,43 @@ test('suggestions start from the saved preferences', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Search' })).toBeVisible()
   await expect(page.getByLabel('Oldest age')).toHaveValue('')
 })
+
+test('going back finds the list as it was left', async ({ page }) => {
+  await enter(page, newName())
+  await complete(page, { seeks: ['man'] })
+  await page.getByRole('link', { name: 'Meet', exact: true }).click()
+  const cards = page.getByRole('article')
+  await expect(cards).toHaveCount(24)
+  await page.getByRole('button', { name: 'Show more' }).click()
+  await expect.poll(() => cards.count()).toBeGreaterThan(40)
+  const chosen = cards.nth(36)
+  const name = await chosen.getByRole('heading').innerText()
+  await chosen.scrollIntoViewIfNeeded()
+  await chosen.getByRole('link').click()
+  await expect(page).toHaveURL(/\/people\//)
+  await expect(page.getByRole('button', { name: 'Squish', exact: true })).toBeVisible()
+
+  await page.goBack()
+  await expect.poll(() => cards.count()).toBeGreaterThan(40)
+  await expect(cards.filter({ hasText: name }).last()).toBeInViewport()
+
+  // Opening the page anew starts from the top.
+  await page.getByRole('link', { name: 'Search', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Search' })).toBeVisible()
+  await page.getByRole('link', { name: 'Meet', exact: true }).click()
+  await expect(cards).toHaveCount(24)
+})
+
+test('a list found again no longer shows who was squished', async ({ page }) => {
+  await enter(page, newName())
+  await complete(page, { seeks: ['man'] })
+  await page.getByRole('link', { name: 'Meet', exact: true }).click()
+  const link = page.getByRole('article').first().getByRole('link')
+  const address = (await link.getAttribute('href'))!
+  await link.click()
+  await page.getByRole('button', { name: 'Squish', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Take my squish back' })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('article').first()).toBeVisible()
+  await expect(page.locator(`a[href="${address}"]`)).toHaveCount(0)
+})

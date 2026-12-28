@@ -24,7 +24,7 @@ export function ChatPage() {
   // Asking the server for a chat without a match would only be refused.
   const open = chats.find((chat) => chat.username.toLowerCase() === username?.toLowerCase())
   return (
-    <div className="grid flex-1 content-start gap-6 md:grid-cols-[18rem_1fr]">
+    <div className={`grid flex-1 gap-6 md:content-start md:grid-cols-[18rem_1fr] ${open ? 'max-md:min-h-0 max-md:grid-rows-[minmax(0,1fr)]' : 'content-start'}`}>
       <div className={`flex-col gap-4 ${username ? 'hidden md:flex' : 'flex'}`}>
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-4xl">{t('Chat')}</h1>
@@ -71,7 +71,7 @@ const Entry = ({ chat, current }: { chat: Chat; current: boolean }) => (
   <Link
     to={`/chat/${chat.username}`}
     aria-current={current ? 'page' : undefined}
-    className="flex items-center gap-3 rounded-2xl border-2 border-transparent bg-night-raised p-3 hover:bg-night-high aria-[current=page]:border-matcha"
+    className="flex items-center gap-3 dough border-2 border-transparent bg-cream-raised p-3 hover:bg-cream-high aria-[current=page]:border-matcha-deep"
   >
     <Avatar username={chat.username} photo={chat.photo} className="size-12 shrink-0" />
     <span className="min-w-0 flex-1">
@@ -79,16 +79,16 @@ const Entry = ({ chat, current }: { chat: Chat; current: boolean }) => (
         <span className="truncate">{chat.firstName}</span>
         {chat.online && (
           <span className="flex shrink-0 items-center gap-1 text-sm font-normal">
-            <span aria-hidden="true" className="size-2.5 rounded-full bg-matcha-line" /> {t('online')}
+            <span aria-hidden="true" className="size-2.5 rounded-full bg-matcha-deep" /> {t('online')}
           </span>
         )}
       </span>
-      <span className="block truncate text-sm text-rice-dim">
+      <span className="block truncate text-sm text-ink-dim">
         {chat.last ? `${chat.last.mine ? `${t('You:')} ` : ''}${chat.last.text}` : t('It’s a match. Say hello!')}
       </span>
     </span>
     {chat.unread > 0 && (
-      <span className="flex shrink-0 items-center gap-1 text-sm font-bold text-sakura">
+      <span className="flex shrink-0 items-center gap-1 text-sm font-bold text-sakura-deep">
         <Ticks who="them" />
         {t('{n} new', { n: chat.unread })}
       </span>

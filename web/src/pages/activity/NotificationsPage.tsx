@@ -40,16 +40,16 @@ export function NotificationsPage() {
           const { text, to } = describe(one)
           return (
             <li key={one.id}>
-              <Link to={to} className="flex items-center gap-4 rounded-2xl bg-night-raised p-3 hover:bg-night-high">
+              <Link to={to} className="flex items-center gap-4 dough bg-cream-raised p-3 hover:bg-cream-high">
                 <Avatar username={one.username} photo={one.photo} className="size-14 shrink-0" />
                 <span className="min-w-0 flex-1">
                   <span className="block font-bold break-words">{text}</span>
-                  <time dateTime={one.at} className="text-sm text-rice-dim">
+                  <time dateTime={one.at} className="text-sm text-ink-dim">
                     {when(one.at)}
                   </time>
                 </span>
                 {!one.read && (
-                  <span className="flex shrink-0 items-center gap-1 text-sm font-bold text-sakura">
+                  <span className="flex shrink-0 items-center gap-1 text-sm font-bold text-sakura-deep">
                     <Ticks who="them" /> {t('New')}
                   </span>
                 )}

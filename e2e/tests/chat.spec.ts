@@ -83,3 +83,44 @@ test('chatting live, from any page, until the match ends', async ({ page, other 
   await expect(page.getByRole('heading', { name: 'This chat is closed' })).toBeVisible()
   await expectFrame(page)
 })
+
+test('on a phone the header stays small and a chat fits the screen', async ({ page, other }) => {
+  await page.setViewportSize({ width: 375, height: 740 })
+  const [me, them] = [newName(), newName()]
+  await Promise.all([enter(page, me), enter(other, them)])
+  await Promise.all([complete(page), complete(other, { gender: 'man' })])
+  await squish(page, them)
+  await squish(other, me)
+  const inside = async () => {
+    // Only the footer comes after the screen, however long the chat is.
+    const [extra, footer] = await page.evaluate(() => {
+      window.scrollTo(0, 0)
+      return [document.documentElement.scrollHeight - window.innerHeight, document.querySelector('footer')!.offsetHeight]
+    })
+    expect(extra).toBe(footer)
+    await expect(page.getByRole('link', { name: 'Back', exact: true })).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('button', { name: 'Send' })).toBeInViewport({ ratio: 1 })
+    await expectFrame(page)
+  }
+  await page.goto(`/chat/${them}`)
+  await expect(page.getByRole('region', { name: 'Ideas to break the ice' })).toBeVisible()
+  await inside()
+  for (let i = 0; i < 12; i++) {
+    await page.getByLabel('Message', { exact: true }).fill(`Message ${i}`)
+    await page.getByRole('button', { name: 'Send' }).click()
+    await expect(page.getByRole('log')).toContainText(`Message ${i}`)
+    await expect(page.getByLabel('Message', { exact: true })).toHaveValue('')
+  }
+  await inside()
+
+  // Unread messages and news both have a number now.
+  await page.goto('/search')
+  await other.goto(`/chat/${me}`)
+  await other.getByLabel('Message', { exact: true }).fill('Hello!')
+  await other.getByRole('button', { name: 'Send' }).click()
+  const banner = page.getByRole('banner')
+  await expect(banner.getByRole('link', { name: /^Chat.*unread/ })).toBeVisible()
+  await expect(banner.getByRole('link', { name: /^News.*unread/ })).toBeVisible()
+  expect((await banner.boundingBox())!.height).toBeLessThan(125)
+  await expectFrame(page)
+})

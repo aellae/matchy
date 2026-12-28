@@ -88,7 +88,7 @@ export function WorldMap({ home, people, onGroup }: Props) {
         role="application"
         aria-label={t('Map of people. Arrow keys move it, plus and minus zoom.')}
         tabIndex={0}
-        className="relative h-[60vh] min-h-80 cursor-grab touch-none overflow-hidden rounded-3xl bg-night-high select-none active:cursor-grabbing"
+        className="relative h-[60vh] min-h-80 cursor-grab touch-none overflow-hidden rounded-3xl bg-cream-high select-none active:cursor-grabbing"
         onKeyDown={key}
         onPointerDown={(event) => {
           dragged.current = false
@@ -109,8 +109,8 @@ export function WorldMap({ home, people, onGroup }: Props) {
               draggable={false}
               width={tile}
               height={tile}
-              // Turned dark: OpenStreetMap only paints by day.
-              className="absolute top-0 left-0 max-w-none brightness-75 hue-rotate-180 invert"
+              // A little warmer and paler, so that the map sits on cream.
+              className="absolute top-0 left-0 max-w-none saturate-75 sepia-25"
               // Whole pixels, or a thin line shows between the tiles.
               style={{ transform: `translate(${Math.round(left)}px, ${Math.round(top)}px)` }}
             />
@@ -130,18 +130,18 @@ export function WorldMap({ home, people, onGroup }: Props) {
                 onClick={() => open(items, left, top)}
               >
                 {items.length === 1 ? (
-                  <span className="blob block border-3 border-sakura bg-night-high">
+                  <span className="blob block border-3 border-sakura-deep bg-cream-high">
                     <Avatar username={first!.username} photo={first!.photo} className="pointer-events-none size-12" />
                   </span>
                 ) : (
-                  <span className="blob grid size-12 place-items-center bg-sakura text-lg font-extrabold text-night">
+                  <span className="blob grid size-12 place-items-center bg-sakura text-lg font-extrabold text-ink">
                     {items.length}
                   </span>
                 )}
               </button>
             )
           })}
-        <p className="absolute right-0 bottom-0 rounded-tl-xl bg-night-raised px-3 py-1 text-xs">
+        <p className="absolute right-0 bottom-0 rounded-tl-xl bg-cream-raised px-3 py-1 text-xs">
           ©{' '}
           <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">
             {t('OpenStreetMap contributors')}

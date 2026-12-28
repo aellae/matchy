@@ -32,7 +32,7 @@ export default function Design() {
         {(['you', 'them'] as const).map((who) => (
           <div key={who} className="grid grid-cols-4 gap-2 sm:grid-cols-8">
             {poses.map((pose) => (
-              <figure key={pose} className="text-center text-sm text-rice-dim">
+              <figure key={pose} className="text-center text-sm text-ink-dim">
                 <Mochi who={who} pose={pose} className="w-full" />
                 {pose}
               </figure>
@@ -51,7 +51,7 @@ export default function Design() {
         <h2 className="text-2xl">Portraits</h2>
         <div className="grid grid-cols-5 gap-2 sm:grid-cols-10">
           {portraits.map((name) => (
-            <figure key={name} className="text-center text-sm text-rice-dim">
+            <figure key={name} className="text-center text-sm text-ink-dim">
               <Portrait name={name} className="w-full" />
               {name}
             </figure>

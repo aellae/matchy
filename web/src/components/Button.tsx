@@ -4,11 +4,11 @@ import { Link } from 'react-router'
 type Look = 'main' | 'squish' | 'quiet' | 'danger'
 
 const looks: Record<Look, string> = {
-  main: 'brush bg-matcha text-night',
+  main: 'brush bg-matcha text-ink',
   // Only for squishing someone: pink belongs to the other person.
-  squish: 'brush [--line:var(--color-sakura-line)] bg-sakura text-night',
-  quiet: 'border-2 border-rice-dim text-rice',
-  danger: 'border-2 border-sakura-line text-sakura-line',
+  squish: 'brush [--line:var(--color-sakura-line)] bg-sakura text-ink',
+  quiet: 'bg-cream-raised border-2 border-ink-dim text-ink',
+  danger: 'bg-cream-raised border-2 border-sakura-deep text-sakura-deep',
 }
 
 type Size = 'normal' | 'small'

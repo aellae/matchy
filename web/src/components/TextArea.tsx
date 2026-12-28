@@ -11,7 +11,7 @@ export function TextArea({ label, name, hint, error, defaultValue, maxLength }: 
       <label htmlFor={id} className="font-bold">
         {label}
       </label>
-      <p id={`${id}-hint`} className="text-sm text-rice-dim">
+      <p id={`${id}-hint`} className="text-sm text-ink-dim">
         {hint} {t('{length} of {max} characters.', { length, max: maxLength })}
       </p>
       <textarea
@@ -24,10 +24,10 @@ export function TextArea({ label, name, hint, error, defaultValue, maxLength }: 
         aria-invalid={error ? true : undefined}
         aria-describedby={`${id}-hint${error ? ` ${id}-error` : ''}`}
         onChange={(event) => setLength(event.target.value.length)}
-        className={`w-full rounded-2xl border-2 bg-night-raised px-4 py-3 text-base ${error ? 'border-sakura-line' : 'border-rice-dim'}`}
+        className={`w-full rounded-2xl border-2 bg-cream-raised px-4 py-3 text-base ${error ? 'border-sakura-deep' : 'border-ink-dim'}`}
       />
       {error && (
-        <p id={`${id}-error`} className="font-bold text-sakura-line">
+        <p id={`${id}-error`} className="font-bold text-sakura-deep">
           <span aria-hidden="true">! </span>
           {error}
         </p>

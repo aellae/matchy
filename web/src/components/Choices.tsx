@@ -14,12 +14,12 @@ export function Choices<T extends string>({ legend, hint, error, name, type, opt
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-1 font-bold">{legend}</legend>
-      {hint && <p className="text-sm text-rice-dim">{hint}</p>}
+      {hint && <p className="text-sm text-ink-dim">{hint}</p>}
       <div className="flex flex-wrap gap-2">
         {options.map(({ value, label }) => (
           <label
             key={value}
-            className="blob flex min-h-11 cursor-pointer items-center gap-2 border-2 border-rice-dim px-4 font-bold has-checked:border-matcha has-checked:bg-matcha has-checked:text-night has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-matcha-line"
+            className="blob flex min-h-11 cursor-pointer items-center gap-2 border-2 border-ink-dim px-4 font-bold has-checked:border-matcha-deep has-checked:bg-matcha has-checked:text-ink has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-matcha-deep"
           >
             <input
               type={type}
@@ -27,13 +27,13 @@ export function Choices<T extends string>({ legend, hint, error, name, type, opt
               value={value}
               defaultChecked={chosen.includes(value)}
               required={type === 'radio'}
-              className="size-4 accent-night outline-none"
+              className="size-4 accent-ink outline-none"
             />
             {label}
           </label>
         ))}
       </div>
-      {error && <p className="font-bold text-sakura-line">! {error}</p>}
+      {error && <p className="font-bold text-sakura-deep">! {error}</p>}
     </fieldset>
   )
 }

@@ -15,7 +15,7 @@ export const relation = ({ squished, squishedYou }: Person) => {
 export function PersonCard({ person, note }: { person: Person; note?: string }) {
   const status = relation(person)
   return (
-    <article className="relative flex h-full flex-col gap-3 rounded-3xl bg-night-raised p-4">
+    <article className="relative flex h-full flex-col gap-3 dough bg-cream-raised p-4">
       <Avatar username={person.username} photo={person.photo} className="w-full" />
       <div>
         <h2 className="text-xl break-words">
@@ -24,19 +24,19 @@ export function PersonCard({ person, note }: { person: Person; note?: string }) 
             {person.firstName}, {person.age}
           </Link>
         </h2>
-        <p className="text-sm break-words text-rice-dim">{person.place}</p>
+        <p className="text-sm break-words text-ink-dim">{person.place}</p>
       </div>
       <p className="text-sm font-bold">
         {[distance(person.km), t('Fame {n}', { n: person.fame })].filter(Boolean).join(' · ')}
       </p>
       {person.common.length > 0 && (
         <p className="text-sm break-words">
-          <span className="text-rice-dim">{t('You both like')} </span>
-          <span className="font-bold text-matcha">{person.common.map((tag) => `#${tag}`).join(' ')}</span>
+          <span className="text-ink-dim">{t('You both like')} </span>
+          <span className="font-bold text-matcha-deep">{person.common.map((tag) => `#${tag}`).join(' ')}</span>
         </p>
       )}
-      {note && <p className="text-sm text-rice-dim">{note}</p>}
-      {status && <p className="mt-auto text-sm font-bold text-sakura">{status}</p>}
+      {note && <p className="text-sm text-ink-dim">{note}</p>}
+      {status && <p className="mt-auto text-sm font-bold text-sakura-deep">{status}</p>}
     </article>
   )
 }

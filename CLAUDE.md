@@ -132,25 +132,27 @@ The two fills and two line colours are the exact paint values from the Procreate
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--night` | `#080607` | Page |
-| `--night-raised` | `#161214` | Cards, header, inputs |
-| `--night-high` | `#221C1F` | Menus, dialogs, hover |
+| `--cream` | `#FBF3E4` | Page, header |
+| `--cream-raised` | `#FFFCF5` | Cards, inputs, outlined buttons |
+| `--cream-high` | `#F3E7D3` | Menus, dialogs, hover, base of a card |
 | `--matcha` | `#A6F1AC` | You: main buttons, your messages, left side |
-| `--matcha-line` | `#51FF5F` | Brush outline, focus ring, online |
+| `--matcha-line` | `#51FF5F` | Brush outline only |
+| `--matcha-deep` | `#2C6E3A` | Links, focus ring, online, chosen or good state |
 | `--sakura` | `#E8A9C8` | Them: squish, their messages, right side |
-| `--sakura-line` | `#DD71A6` | Brush outline, cheeks, unread, destructive actions |
-| `--rice` | `#F4EEF1` | Text |
-| `--rice-dim` | `#B3A6AD` | Secondary text |
+| `--sakura-line` | `#DD71A6` | Brush outline, cheeks, decorative borders |
+| `--sakura-deep` | `#A83268` | Unread, errors, destructive actions |
+| `--ink` | `#33232B` | Text |
+| `--ink-dim` | `#6E5862` | Secondary text |
 
-- All text colours above pass WCAG AA on all three surfaces. Text on a green or pink fill is `--night`, never white.
+- Text is `--ink`, `--ink-dim`, `--matcha-deep` or `--sakura-deep`: these pass WCAG AA on all three surfaces. The four paint colours are too pale on cream for words, focus or state. Text on a green or pink fill is `--ink`, never white.
 - Green and pink are *you* and *them*. They never stand for genders, including on the map, in filters and in default portraits.
 - Green and pink barely differ in brightness (1.4:1), so colour alone never carries meaning. Add a word, a shape or a position.
-- There is no red. Errors and destructive actions use `--sakura-line` with an icon and clear words.
-- Dark only, no light theme. No gradients, glass effects, glows or grey drop shadows: the painting is flat colour on black.
+- There is no red. Errors and destructive actions use `--sakura-deep` with an icon and clear words.
+- Cream only, no dark theme: the user found the black of the painting too heavy for the interface. No gradients, glass effects, glows or blurred drop shadows: everything is flat colour.
 
 ### Shapes and lines
 
-- **Mochi blobs:** soft, uneven, wider at the bottom, never perfect circles. Draw a few fixed blob shapes and reuse them for portraits, badges and main buttons. Cards and inputs keep simple large corners, so text stays easy to read.
+- **Mochi blobs:** soft, uneven, wider at the bottom, never perfect circles. Draw a few fixed blob shapes and reuse them for portraits, badges and main buttons. Cards and inputs keep simple large corners, so text stays easy to read. A card is `dough`: it rests on a flat base in `--cream-high`.
 - **Brush line:** a pale stroke with the bright line colour along its upper outer edge, as in the letters. Round ends, slightly uneven. Use it for icons, underlines and dividers.
 - **Faces:** black eyes with white shine, two cheek patches in the line colour, sprouts on top, no mouth. Eyes carry the mood: shut, hearts, wide, stars.
 - **Ticks:** two or three short strokes beside something, in the other half's colour. They mean "new", so use them only for unread items and fresh matches.

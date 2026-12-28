@@ -26,7 +26,7 @@ test('our colours and our own fonts are used', async ({ page }) => {
   const hosts = new Set<string>()
   page.on('request', (request) => hosts.add(new URL(request.url()).host))
   await page.goto('/')
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(8, 6, 7)')
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(251, 243, 228)')
   const loaded = await page.evaluate(async () => {
     await document.fonts.ready
     return [...document.fonts].filter((font) => font.status === 'loaded').map((font) => font.family.replaceAll('"', ''))

@@ -22,12 +22,12 @@ export function PasswordField({ label, name = 'password', hint, error, isNew = f
         minLength={isNew ? 8 : undefined}
         maxLength={128}
       />
-      <label className="flex min-h-8 cursor-pointer items-center gap-2 self-start text-sm text-rice-dim">
+      <label className="flex min-h-8 cursor-pointer items-center gap-2 self-start text-sm text-ink-dim">
         <input
           type="checkbox"
           checked={visible}
           onChange={(event) => setVisible(event.target.checked)}
-          className="size-4 accent-matcha"
+          className="size-4 accent-matcha-deep"
         />
         {t('Show password')}
       </label>

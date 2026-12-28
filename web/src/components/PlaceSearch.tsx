@@ -32,7 +32,7 @@ export function PlaceSearch({ label, disabled, error, onChoose }: Props) {
                   setText('')
                   onChoose(place)
                 }}
-                className="min-h-11 w-full cursor-pointer rounded-xl bg-night-high px-4 py-2 text-left hover:text-matcha"
+                className="min-h-11 w-full cursor-pointer rounded-xl bg-cream-high px-4 py-2 text-left hover:text-matcha-deep"
               >
                 {place.label}
               </button>

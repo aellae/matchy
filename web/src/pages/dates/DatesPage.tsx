@@ -72,9 +72,9 @@ export function DatesPage() {
           <h2 className="text-2xl">{t('In the last month')}</h2>
           <ul className="flex flex-col gap-2">
             {past.map((plan) => (
-              <li key={plan.id} className="rounded-2xl bg-night-raised p-4">
+              <li key={plan.id} className="dough bg-cream-raised p-4">
                 <strong>{plan.firstName}</strong>, {plan.place}
-                <span className="block text-sm text-rice-dim">{there(plan.startsAt, plan.zone)}</span>
+                <span className="block text-sm text-ink-dim">{there(plan.startsAt, plan.zone)}</span>
               </li>
             ))}
           </ul>
@@ -142,7 +142,7 @@ function Entry({ plan, matched, onChange, onDone }: EntryProps) {
   return (
     <article
       aria-label={t('Date with {name}', { name: firstName })}
-      className={`flex flex-col gap-4 rounded-3xl bg-night-raised p-5 ${status === 'accepted' ? 'border-2 border-matcha' : ''}`}
+      className={`flex flex-col gap-4 dough bg-cream-raised p-5 ${status === 'accepted' ? 'border-2 border-matcha-deep' : ''}`}
     >
       <div className="flex items-center gap-4">
         <Avatar username={plan.username} photo={plan.photo} className="size-14 shrink-0" />
@@ -156,7 +156,7 @@ function Entry({ plan, matched, onChange, onDone }: EntryProps) {
       </div>
       <p className={isOpen(plan) ? '' : 'line-through'}>
         <time dateTime={startsAt}>{there(startsAt, zone)}</time>
-        {zone !== here && <span className="block text-sm text-rice-dim">{t('{zone} time. For you: {when}', { zone: zoneName(zone), when: there(startsAt, here) })}</span>}
+        {zone !== here && <span className="block text-sm text-ink-dim">{t('{zone} time. For you: {when}', { zone: zoneName(zone), when: there(startsAt, here) })}</span>}
       </p>
       <p className="font-bold">{describe(plan)}</p>
       {problem && <Notice kind="problem">{problem}</Notice>}

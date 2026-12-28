@@ -151,9 +151,9 @@ func run() error {
 	if err := save(public, "favicon", scaled(plain, box, 64)); err != nil {
 		return err
 	}
-	// Phones put this icon on their own background, so it brings the night along.
+	// Phones put this icon on their own background, so it brings the cream along.
 	icon := image.NewRGBA(image.Rect(0, 0, 180, 180))
-	stddraw.Draw(icon, icon.Bounds(), image.NewUniform(color.RGBA{8, 6, 7, 255}), image.Point{}, stddraw.Src)
+	stddraw.Draw(icon, icon.Bounds(), image.NewUniform(color.RGBA{251, 243, 228, 255}), image.Point{}, stddraw.Src)
 	draw.CatmullRom.Scale(icon, image.Rect(25, 27, 155, 157), plain, box, draw.Over, nil)
 	return save(public, "apple-touch-icon", icon)
 }

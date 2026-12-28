@@ -66,7 +66,7 @@ export function TagInput({
           )}
         </div>
       ) : (
-        <p className="text-sm text-rice-dim">{t('That’s all {n}. Remove one to add another.', { n: maxTags })}</p>
+        <p className="text-sm text-ink-dim">{t('That’s all {n}. Remove one to add another.', { n: maxTags })}</p>
       )}
       {tags.length > 0 && (
         <ul aria-label={label === t('Interests') ? t('Your interests') : label} className="flex flex-wrap gap-2">
@@ -76,7 +76,7 @@ export function TagInput({
                 type="button"
                 aria-label={t('Remove {tag}', { tag })}
                 onClick={() => onChange(tags.filter((other) => other !== tag))}
-                className="blob flex min-h-10 max-w-full cursor-pointer items-center gap-2 bg-matcha px-3 font-bold break-all text-night"
+                className="blob flex min-h-10 max-w-full cursor-pointer items-center gap-2 bg-matcha px-3 font-bold break-all text-ink"
               >
                 #{tag} <span aria-hidden="true">×</span>
               </button>
@@ -91,7 +91,7 @@ export function TagInput({
               <button
                 type="button"
                 onClick={() => add(tag)}
-                className="blob min-h-10 cursor-pointer border-2 border-rice-dim px-3 font-bold"
+                className="blob min-h-10 cursor-pointer border-2 border-ink-dim px-3 font-bold"
               >
                 + #{tag}
               </button>

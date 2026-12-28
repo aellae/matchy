@@ -18,7 +18,7 @@ export function MapCard({ profile, onChange }: CardProps) {
       <h2 ref={title} tabIndex={-1} className="self-start text-2xl">
         {t('The map')}
       </h2>
-      <p className="text-rice-dim">
+      <p className="text-ink-dim">
         {rich('If you want, people who fit can also find you on a {map}. It shows you at a random point up to 3 km from the middle of your area. That point doesn’t depend on where you really are. You can leave the map at any time.', {
           map: <TextLink to="/map">{t('map')}</TextLink>,
         })}
@@ -35,7 +35,7 @@ export function MapCard({ profile, onChange }: CardProps) {
           {onMap ? t('Leave the map') : t('Show me on the map')}
         </Button>
       ) : (
-        <p className="text-sm text-rice-dim">{t('Tell us where you are first.')}</p>
+        <p className="text-sm text-ink-dim">{t('Tell us where you are first.')}</p>
       )}
     </Card>
   )

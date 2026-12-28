@@ -96,7 +96,7 @@ export function PhotoEditor({ id, onSaved, onClose }: Props) {
         <Choices legend={t('Filter')} name="filter" type="radio" options={looks} chosen={[draft.filter]} />
       </div>
       {tooSmall && <Notice kind="problem">{t('This picture is too small for this shape. Choose another one.')}</Notice>}
-      <p className="text-rice-dim">{t('Saving replaces the picture. What you cut away is deleted.')}</p>
+      <p className="text-ink-dim">{t('Saving replaces the picture. What you cut away is deleted.')}</p>
       <div className="flex flex-wrap gap-3">
         <Button
           busy={busy}
@@ -183,7 +183,7 @@ function Stage({ id, original, turns, filter, edit, onSize, onProblem, onMove }:
       />
       {edit && (
         <div
-          className="absolute border-3 border-matcha outline-[100vmax] outline-night/70 outline-solid"
+          className="absolute border-3 border-matcha outline-[100vmax] outline-ink/70 outline-solid"
           style={{ left: share(edit.x), top: share(edit.y), width: share(edit.width), height: share(edit.height) }}
         />
       )}
@@ -212,7 +212,7 @@ function Slider({ label, value, min = 0, disabled, onChange }: SliderProps) {
           event.preventDefault()
           onChange(Math.min(Math.max(value + by, min), 1))
         }}
-        className="h-11 min-w-40 flex-1 accent-matcha"
+        className="h-11 min-w-40 flex-1 accent-matcha-deep"
       />
     </label>
   )

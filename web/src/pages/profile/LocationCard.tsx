@@ -36,13 +36,13 @@ export function LocationCard({ profile, onChange }: CardProps) {
   return (
     <Card>
       <h2 className="text-2xl">{t('Where you are')}</h2>
-      <p className="text-rice-dim">
+      <p className="text-ink-dim">
         {t('We use this to find people nearby. Others see the name of the area and how far away you are, never your exact position.')}
       </p>
       {location && (
         <p>
-          <strong className="text-matcha">{location.place.label}</strong>
-          <span className="block text-sm text-rice-dim">
+          <strong className="text-matcha-deep">{location.place.label}</strong>
+          <span className="block text-sm text-ink-dim">
             {location.gps ? t('From your device, rounded to about 100 metres.') : t('Chosen by you.')}
           </span>
         </p>
@@ -55,8 +55,8 @@ export function LocationCard({ profile, onChange }: CardProps) {
         onChoose={(place) => void run(async () => onChange(await setPlace(place.id)))}
       />
 
-      <div className="flex flex-col gap-3 border-t-2 border-night-high pt-5">
-        <p className="text-sm text-rice-dim">
+      <div className="flex flex-col gap-3 border-t-2 border-cream-high pt-5">
+        <p className="text-sm text-ink-dim">
           {t('Or let your device tell us. By pressing the button you agree that we store your position, rounded to about 100 metres. Choose a place by hand or remove your location at any time to withdraw.')}
         </p>
         <div className="flex flex-wrap gap-3">

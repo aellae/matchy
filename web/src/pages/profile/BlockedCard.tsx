@@ -16,14 +16,14 @@ export function BlockedCard() {
   return (
     <Card>
       <h2 className="text-2xl">{t('People you blocked')}</h2>
-      <p className="text-rice-dim">{t('You can’t find each other. Unblocking doesn’t bring back a squish or a match.')}</p>
+      <p className="text-ink-dim">{t('You can’t find each other. Unblocking doesn’t bring back a squish or a match.')}</p>
       {problem && <Notice kind="problem">{problem}</Notice>}
       <ul className="flex flex-col gap-3">
         {people.map(({ username, firstName }) => (
           <li key={username} className="flex flex-wrap items-center gap-3">
             <Avatar username={username} photo="" className="size-12" />
             <span className="min-w-0 flex-1 font-bold break-words">
-              {firstName} <span className="font-normal text-rice-dim">{username}</span>
+              {firstName} <span className="font-normal text-ink-dim">{username}</span>
             </span>
             <Button
               look="quiet"

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useEffect, useLayoutEffect, useState } from 'react'
+import { useLocation, useSearchParams } from 'react-router'
 import { ApiError } from '../../api/client'
 import { findPeople, sorts, type Found } from '../../api/people'
 import { getProfile, type Preferences } from '../../api/profile'
@@ -12,6 +12,8 @@ import { Filters } from './Filters'
 import { Incomplete } from './Incomplete'
 import { PersonCard } from './PersonCard'
 import { hasAny, none, withPreferences } from './preferences'
+import { amend, recall, remember } from './remembered'
+import { useSession } from '../../session/session'
 import { t } from '../../i18n/t'
 
 const texts = {
@@ -30,16 +32,38 @@ const sortNames = { best: t('Best fit'), distance: t('Distance'), age: t('Age'),
 
 type State = { found?: Found; error?: ApiError; incomplete?: boolean }
 
+/** Adds a page to a list. The list can move between two pages, so somebody could come twice. */
+function join(found: Found, page: Found): Found {
+  const known = new Set(found.people.map((person) => person.username))
+  const people = [...found.people, ...page.people.filter((person) => !known.has(person.username))]
+  return { ...page, people, total: page.people.length === 0 ? people.length : page.total }
+}
+
 export function PeoplePage({ list }: { list: 'suggestions' | 'search' }) {
   const [query, setQuery] = useSearchParams()
-  const [state, setState] = useState<State>({})
-  const [open, setOpen] = useState(list === 'search')
+  // The browser's history gives each visit its own key, so only going back finds an old list.
+  const id = `${useSession().user?.username} ${useLocation().key}`
+  const [left] = useState(() => recall(id))
+  const [state, setState] = useState<State>(left ? { found: left.found } : {})
+  const [open, setOpen] = useState(left?.open ?? list === 'search')
   /** Empty until the profile is here, and always for the search. */
-  const [preferences, setPreferences] = useState<Preferences>(none)
+  const [preferences, setPreferences] = useState<Preferences>(left?.preferences ?? none)
   const [attempt, setAttempt] = useState(0)
   const more = useAction()
   const key = query.toString()
   const text = texts[list]
+
+  // Before the first paint, so that the top of the list doesn't flash by.
+  useLayoutEffect(() => {
+    if (left) window.scrollTo(0, left.y)
+  }, [left])
+  // Stops before the next page is painted, which would scroll too.
+  useLayoutEffect(() => {
+    const note = () => amend(id, { y: window.scrollY })
+    window.addEventListener('scroll', note, { passive: true })
+    return () => window.removeEventListener('scroll', note)
+  }, [id])
+  useEffect(() => amend(id, { open }), [id, open, state])
 
   useEffect(() => {
     const request = new AbortController()
@@ -49,7 +73,18 @@ export function PeoplePage({ list }: { list: 'suggestions' | 'search' }) {
       if (profile.missing.length > 0) return { incomplete: true }
       const start = list === 'suggestions' ? profile.preferences : none
       setPreferences(start)
-      return { found: await findPeople(list, withPreferences(new URLSearchParams(key), start), 0, request.signal) }
+      const limits = withPreferences(new URLSearchParams(key), start)
+      let found = await findPeople(list, limits, 0, request.signal)
+      // An old list is on screen already. It is asked for again, as long as it was:
+      // somebody in it may be squished or blocked by now.
+      const known = recall(id)
+      while (known && found.people.length < Math.min(known.found.people.length, found.total)) {
+        const longer = join(found, await findPeople(list, limits, found.people.length, request.signal))
+        if (longer.people.length === found.people.length) break
+        found = longer
+      }
+      remember(id, { found, preferences: start, open: list === 'search', y: known?.y ?? window.scrollY })
+      return { found }
     }
     load().then(setState, (reason: unknown) => {
       if (request.signal.aborted) return
@@ -57,7 +92,7 @@ export function PeoplePage({ list }: { list: 'suggestions' | 'search' }) {
       setState({ error })
     })
     return () => request.abort()
-  }, [list, key, attempt])
+  }, [list, key, id, attempt])
 
   const { found, error, incomplete } = state
   const asked = withPreferences(query, preferences)
@@ -71,11 +106,9 @@ export function PeoplePage({ list }: { list: 'suggestions' | 'search' }) {
   const showMore = () =>
     more.run(async () => {
       if (!found) return
-      const page = await findPeople(list, asked, found.people.length)
-      // The list can move between two pages, so somebody could come twice.
-      const known = new Set(found.people.map((person) => person.username))
-      const people = [...found.people, ...page.people.filter((person) => !known.has(person.username))]
-      setState({ found: { ...page, people, total: page.people.length === 0 ? people.length : page.total } })
+      const longer = join(found, await findPeople(list, asked, found.people.length))
+      amend(id, { found: longer })
+      setState({ found: longer })
     })
 
   if (incomplete) return <Incomplete />
@@ -84,7 +117,7 @@ export function PeoplePage({ list }: { list: 'suggestions' | 'search' }) {
     <div className="flex flex-1 flex-col gap-6">
       <div>
         <h1 className="text-4xl">{text.title}</h1>
-        <p className="text-lg text-rice-dim">{text.intro}</p>
+        <p className="text-lg text-ink-dim">{text.intro}</p>
         {hasAny(preferences) && (
           <p>
             {t('Your saved preferences are the starting point.')} <TextLink to="/profile#preferences">{t('Change them')}</TextLink>
@@ -97,7 +130,7 @@ export function PeoplePage({ list }: { list: 'suggestions' | 'search' }) {
           <select
             value={query.get('sort') ?? 'best'}
             onChange={(event) => set('sort', event.target.value === 'best' ? '' : event.target.value)}
-            className="min-h-11 rounded-2xl border-2 border-rice-dim bg-night-raised px-3 font-normal"
+            className="min-h-11 rounded-2xl border-2 border-ink-dim bg-cream-raised px-3 font-normal"
           >
             {sorts.map((sort) => (
               <option key={sort} value={sort}>
@@ -142,7 +175,7 @@ export function PeoplePage({ list }: { list: 'suggestions' | 'search' }) {
       )}
       {found && (
         <>
-          <p role="status" className="text-rice-dim">
+          <p role="status" className="text-ink-dim">
             {found.total === 1 ? t('1 person') : t('{n} people', { n: found.total })}
           </p>
           {found.total === 0 && (

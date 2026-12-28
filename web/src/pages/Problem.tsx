@@ -9,9 +9,9 @@ function Problem({ title, pose, children }: { title: string; pose: Pose; childre
       <div className="flex flex-col items-center gap-4 text-center">
         <Mochi who="you" pose={pose} className="size-40" />
         <h1 className="text-4xl">{title}</h1>
-        <p className="text-lg text-rice-dim">{children}</p>
+        <p className="text-lg text-ink-dim">{children}</p>
         {/* A real link instead of a router one: it also starts the app afresh. */}
-        <a href="/" className="font-bold text-matcha underline underline-offset-4">
+        <a href="/" className="font-bold text-matcha-deep underline underline-offset-4">
           {t('Back to the start')}
         </a>
       </div>

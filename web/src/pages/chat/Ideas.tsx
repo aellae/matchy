@@ -20,7 +20,7 @@ export function Ideas({ username, onChoose }: { username: string; onChoose: (tex
 
   if (!common) return null
   return (
-    <section aria-label={t('Ideas to break the ice')} className="flex flex-col gap-2">
+    <section aria-label={t('Ideas to break the ice')} className="flex flex-col gap-2 max-md:-m-1 max-md:min-h-0 max-md:flex-1 max-md:overflow-y-auto max-md:p-1">
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3">
         <h3>{t('Ideas to break the ice')}</h3>
         {hasMore(common) && (
@@ -35,7 +35,7 @@ export function Ideas({ username, onChoose }: { username: string; onChoose: (tex
             <button
               type="button"
               onClick={() => onChoose(idea)}
-              className="blob min-h-11 w-full cursor-pointer border-2 border-matcha px-4 py-2 text-left break-words hover:bg-night-high"
+              className="blob min-h-11 w-full cursor-pointer border-2 border-matcha-deep px-4 py-2 text-left break-words hover:bg-cream-high"
             >
               {idea}
             </button>

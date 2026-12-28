@@ -70,7 +70,7 @@ export function PhotosCard({ profile, onChange }: CardProps) {
       }}
     >
       <h2 className="text-2xl">{t('Your pictures')}</h2>
-      <p className="text-rice-dim">
+      <p className="text-ink-dim">
         {t('Up to {n}. The first is your profile picture, and you need one to squish someone.', { n: maxPhotos })}
         {profile.photos.length > 1 && ` ${t('Drag them or use the arrows to change the order.')}`}
       </p>
@@ -102,17 +102,17 @@ export function PhotosCard({ profile, onChange }: CardProps) {
                 endDrag()
               }}
               className={`flex flex-col gap-2 rounded-3xl outline-offset-4 ${
-                target === index && dragged !== index ? 'outline-3 outline-matcha-line outline-dashed' : ''
+                target === index && dragged !== index ? 'outline-3 outline-matcha-deep outline-dashed' : ''
               } ${dragged === index ? 'opacity-60' : ''}`}
             >
               <img
                 src={photoUrl(id)}
                 draggable={false}
                 alt={index === 0 ? t('Your profile picture') : t('Your picture {n}', { n: index + 1 })}
-                className={`blob aspect-square w-full object-cover ${index === 0 ? 'border-4 border-matcha' : ''}`}
+                className={`blob aspect-square w-full object-cover ${index === 0 ? 'border-4 border-matcha-deep' : ''}`}
               />
               {index === 0 ? (
-                <p className="flex min-h-11 items-center justify-center text-sm font-bold text-matcha">{t('Profile picture')}</p>
+                <p className="flex min-h-11 items-center justify-center text-sm font-bold text-matcha-deep">{t('Profile picture')}</p>
               ) : (
                 <Button
                   look="quiet"
@@ -187,12 +187,12 @@ export function PhotosCard({ profile, onChange }: CardProps) {
             }}
           />
           <div
-            className={`flex flex-wrap items-center gap-4 rounded-3xl border-2 border-dashed p-4 ${filesOver ? 'border-matcha-line' : 'border-rice-dim'}`}
+            className={`flex flex-wrap items-center gap-4 rounded-3xl border-2 border-dashed p-4 ${filesOver ? 'border-matcha-deep' : 'border-ink-dim'}`}
           >
             <Button busy={busy} onClick={() => input.current?.click()}>
               {busy ? t('One moment…') : t('Add pictures')}
             </Button>
-            <p className="text-rice-dim">{filesOver ? t('Let go to add them.') : t('or drop them here')}</p>
+            <p className="text-ink-dim">{filesOver ? t('Let go to add them.') : t('or drop them here')}</p>
           </div>
         </>
       )}

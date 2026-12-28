@@ -6,29 +6,30 @@ import { Field } from '../../components/Field'
 import { Notice } from '../../components/Notice'
 import { PasswordField } from '../../components/PasswordField'
 import { useForm } from '../../forms/useForm'
-import type { CardProps } from './ProfilePage'
+import type { FormCardProps } from './ProfilePage'
 import { rich, t } from '../../i18n/t'
 
-export function AccountCard(props: CardProps) {
+export function AccountCard(props: FormCardProps) {
   return (
     <Card>
       <h2 className="text-2xl">{t('Your account')}</h2>
       <Names {...props} />
-      <hr className="border-t-2 border-night-high" />
+      <hr className="border-t-2 border-cream-high" />
       <Email current={props.profile.email} />
     </Card>
   )
 }
 
-function Names({ profile, onChange }: CardProps) {
+function Names({ profile, onChange, onEdited }: FormCardProps) {
   const [saved, setSaved] = useState(false)
   const { busy, error, fields, onSubmit } = useForm(async (values) => {
     setSaved(false)
     onChange(await saveNames(values.firstName ?? '', values.lastName ?? ''))
+    onEdited('names', false)
     setSaved(true)
   })
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-5">
+    <form onSubmit={onSubmit} onChange={() => onEdited('names', true)} className="flex flex-col gap-5">
       <div className="grid gap-5 sm:grid-cols-2">
         <Field
           label={t('First name')}

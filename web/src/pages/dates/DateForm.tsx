@@ -61,7 +61,7 @@ export function DateForm({ who, first, plan, onSend, onClose }: Props) {
           </option>
         ))}
       </Select>
-      {plan?.status === 'accepted' && <p className="text-rice-dim">{t('{name} will have to say yes again.', { name: plan.firstName })}</p>}
+      {plan?.status === 'accepted' && <p className="text-ink-dim">{t('{name} will have to say yes again.', { name: plan.firstName })}</p>}
       <div className="flex flex-wrap gap-3">
         <Button type="submit" busy={busy}>
           {plan ? t('Propose the change') : t('Ask them out')}
@@ -85,10 +85,10 @@ function Select({ label, error, ...rest }: SelectProps) {
       </label>
       <select
         id={id}
-        className="min-h-12 w-full rounded-2xl border-2 border-rice-dim bg-night-raised px-4 text-base"
+        className="min-h-12 w-full rounded-2xl border-2 border-ink-dim bg-cream-raised px-4 text-base"
         {...rest}
       />
-      {error && <p className="font-bold text-sakura-line">! {error}</p>}
+      {error && <p className="font-bold text-sakura-deep">! {error}</p>}
     </div>
   )
 }

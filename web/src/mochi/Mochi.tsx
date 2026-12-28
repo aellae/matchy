@@ -26,7 +26,7 @@ export function Portrait({ name, className = 'size-24' }: { name: PortraitName; 
 /** A mochi bouncing in place, with words for people who can't see it. */
 export function Loading({ label = t('Loading…') }: { label?: string }) {
   return (
-    <div role="status" className="flex flex-col items-center gap-2 text-rice-dim">
+    <div role="status" className="flex flex-col items-center gap-2 text-ink-dim">
       <div className="bounce grid *:col-start-1 *:row-start-1">
         <Mochi who="you" pose="squeeze" />
         <Mochi who="you" pose="flat" />

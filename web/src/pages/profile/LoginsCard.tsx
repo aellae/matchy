@@ -25,14 +25,14 @@ export function LoginsCard() {
         {sites.map(({ id, name, linked }) => (
           <li key={id} className="flex flex-wrap items-center justify-between gap-3">
             <span>
-              <strong>{name}</strong> <span className="text-rice-dim">{linked ? t('connected') : t('not connected')}</span>
+              <strong>{name}</strong> <span className="text-ink-dim">{linked ? t('connected') : t('not connected')}</span>
             </span>
             {linked ? (
               <Button look="quiet" size="small" busy={busy} onClick={() => void run(async () => setChanged(await unlink(id)))}>
                 {t('Disconnect {name}', { name })}
               </Button>
             ) : (
-              <a href={oauthAddress(id, true)} className="flex min-h-11 items-center font-bold text-matcha underline underline-offset-4">
+              <a href={oauthAddress(id, true)} className="flex min-h-11 items-center font-bold text-matcha-deep underline underline-offset-4">
                 {t('Connect {name}', { name })}
               </a>
             )}

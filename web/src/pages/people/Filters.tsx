@@ -44,7 +44,7 @@ export function Filters({ query, saved = {}, near = null, withPlace, problems, o
   }
 
   return (
-    <form onSubmit={apply} className="flex flex-col gap-5 rounded-3xl bg-night-raised p-5">
+    <form onSubmit={apply} className="flex flex-col gap-5 dough bg-cream-raised p-5">
       <div className="grid grid-cols-2 items-end gap-4 md:grid-cols-3">
         {limits.map(({ name, label, min, max }) => (
           <Field
@@ -65,7 +65,7 @@ export function Filters({ query, saved = {}, near = null, withPlace, problems, o
           <PlaceSearch label={t('Near a city or neighbourhood')} error={problems.near} onChoose={setPlace} />
           {place && (
             <p className="flex flex-wrap items-center gap-3">
-              <strong className="text-matcha">{place.label}</strong>
+              <strong className="text-matcha-deep">{place.label}</strong>
               <Button look="quiet" size="small" onClick={() => setPlace(null)}>
                 {t('Use my own location')}
               </Button>

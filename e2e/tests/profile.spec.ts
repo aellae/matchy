@@ -228,3 +228,37 @@ test.describe('refusals', () => {
     await expect(page.getByLabel('Your password')).toHaveAttribute('aria-invalid', 'true')
   })
 })
+
+test('unsaved changes are not lost without a question', async ({ page }) => {
+  await enter(page, newName())
+  await page.getByRole('link', { name: 'My profile' }).click()
+  const about = page.getByLabel('About me')
+  const question = page.getByRole('dialog', { name: 'Leave without saving?' })
+  const meet = page.getByRole('link', { name: 'Meet', exact: true })
+  await about.fill('I paint mochi.')
+  await meet.click()
+  await expect(question).toBeVisible()
+  await question.getByRole('button', { name: 'Stay here' }).click()
+  await expect(question).toBeHidden()
+  await expect(page).toHaveURL('/profile')
+  await expect(about).toHaveValue('I paint mochi.')
+
+  await page.goBack()
+  await expect(question).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(about).toHaveValue('I paint mochi.')
+
+  // Once saved, or never changed, there is nothing to ask.
+  await page.getByRole('radio', { name: 'Woman', exact: true }).check()
+  await page.getByLabel('Interests', { exact: true }).fill('painting')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('Saved.')).toBeVisible()
+  await meet.click()
+  await expect(page).toHaveURL('/browse')
+
+  await page.goBack()
+  await page.getByLabel('First name').fill('Yuki')
+  await meet.click()
+  await question.getByRole('button', { name: 'Leave without saving' }).click()
+  await expect(page).toHaveURL('/browse')
+})

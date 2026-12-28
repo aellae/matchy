@@ -1,4 +1,5 @@
-import { Navigate, Outlet, type RouteObject } from 'react-router'
+import { useState } from 'react'
+import { Navigate, Outlet, useLocation, type RouteObject } from 'react-router'
 import { Layout } from './components/Layout'
 import { Loading } from './mochi/Mochi'
 import { Forgotten, Resend } from './pages/accounts/AskForEmail'
@@ -24,17 +25,27 @@ const Page = () => (
   </Layout>
 )
 
-/** Pages that make no sense once you are signed in. Signing in leads home. */
+/**
+ * Pages that make no sense once you are signed in. Signing in leads to the page
+ * that asked for it, or home. That page travels in the browser's history and not
+ * in the address, so nobody can send a link that leads somewhere else.
+ */
 function ForVisitors() {
   const { user } = useSession()
+  const { state } = useLocation() as { state: { next?: string } | null }
   if (user === undefined) return <Loading />
-  return user ? <Navigate to="/" replace /> : <Outlet />
+  return user ? <Navigate to={state?.next ?? '/'} replace /> : <Outlet />
 }
 
 function ForMembers() {
   const { user } = useSession()
+  const { pathname, search, hash } = useLocation()
+  const [entered, setEntered] = useState(false)
+  if (user && !entered) setEntered(true)
   if (user === undefined) return <Loading />
-  return user ? <Outlet /> : <Navigate to="/sign-in" replace />
+  if (user) return <Outlet />
+  // Whoever signed out here doesn't leave their last page to the next person.
+  return <Navigate to="/sign-in" replace state={entered ? null : { next: pathname + search + hash }} />
 }
 
 export const routes: RouteObject[] = [

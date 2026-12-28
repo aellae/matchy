@@ -110,7 +110,7 @@ export function Thread({ chat }: { chat: Chat }) {
   }
 
   return (
-    <section aria-label={t('Chat with {name}', { name: firstName })} className="flex min-w-0 flex-col gap-4">
+    <section aria-label={t('Chat with {name}', { name: firstName })} data-fills-screen className="flex min-h-0 min-w-0 flex-col gap-3 md:gap-4">
       <div className="flex items-center gap-3">
         <span className="md:hidden">
           <TextLink to="/chat">{t('Back')}</TextLink>
@@ -129,6 +129,7 @@ export function Thread({ chat }: { chat: Chat }) {
           {t('Plan a date')}
         </ButtonLink>
       </div>
+      {/* `relative` keeps the hidden words for screen readers inside: they would make the page longer. */}
       <div
         ref={box}
         role="log"
@@ -137,7 +138,7 @@ export function Thread({ chat }: { chat: Chat }) {
         onScroll={({ currentTarget: at }) => {
           follow.current = at.scrollHeight - at.scrollTop - at.clientHeight < 80
         }}
-        className={`flex ${messages?.length === 0 ? 'min-h-32' : 'h-[55dvh] min-h-64'} flex-col gap-3 overflow-y-auto rounded-3xl bg-night-raised p-4`}
+        className={`flex ${messages?.length === 0 ? 'min-h-20 shrink-0 md:min-h-32' : 'min-h-24 max-md:flex-1 md:h-[55dvh] md:min-h-64'} relative flex-col gap-3 overflow-y-auto dough bg-cream-raised p-4`}
       >
         {more && (
           <Button look="quiet" size="small" className="self-center" busy={loading.busy} onClick={() => void earlier()}>
@@ -145,24 +146,24 @@ export function Thread({ chat }: { chat: Chat }) {
           </Button>
         )}
         {messages?.length === 0 && (
-          <p className="m-auto text-center text-rice-dim">{t('You are a match since {when}. Say hello!', { when: when(chat.since) })}</p>
+          <p className="m-auto text-center text-ink-dim">{t('You are a match since {when}. Say hello!', { when: when(chat.since) })}</p>
         )}
         {messages?.map((message) => (
           <div key={message.id} className={`flex max-w-[85%] flex-col gap-1 ${message.mine ? 'items-end self-end' : 'self-start'}`}>
             <p
-              className={`blob px-4 py-2.5 break-words whitespace-pre-wrap text-night [overflow-wrap:anywhere] ${message.mine ? 'bg-matcha' : 'bg-sakura'}`}
+              className={`blob px-4 py-2.5 break-words whitespace-pre-wrap text-ink [overflow-wrap:anywhere] ${message.mine ? 'bg-matcha' : 'bg-sakura'}`}
             >
               <span className="sr-only">{message.mine ? t('You:') : `${firstName}:`}{' '}</span>
               {message.text}
             </p>
-            <time dateTime={message.at} className="px-2 text-xs text-rice-dim">
+            <time dateTime={message.at} className="px-2 text-xs text-ink-dim">
               {when(message.at)}
             </time>
           </div>
         ))}
       </div>
       {/* Always there, so that nothing jumps when they start writing. */}
-      <p role="status" className="-my-2 flex h-8 items-end gap-2 text-sm text-rice-dim">
+      <p role="status" className="-my-2 flex h-8 items-end gap-2 text-sm text-ink-dim">
         {theyType && (
           <>
             <span className="bounce grid shrink-0 *:col-start-1 *:row-start-1">
@@ -210,7 +211,7 @@ export function Thread({ chat }: { chat: Chat }) {
             event.preventDefault()
             send()
           }}
-          className="min-w-0 flex-1 resize-none rounded-2xl border-2 border-rice-dim bg-night-raised px-4 py-3 text-base placeholder:text-rice-dim"
+          className="min-w-0 flex-1 resize-none rounded-2xl border-2 border-ink-dim bg-cream-raised px-4 py-3 text-base placeholder:text-ink-dim"
         />
         <Button type="submit" busy={sending.busy}>
           {t('Send')}

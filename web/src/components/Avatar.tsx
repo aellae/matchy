@@ -6,7 +6,7 @@ export function Avatar({ username, photo, className = 'size-16' }: { username: s
   if (photo) return <img src={photoUrl(photo)} alt="" loading="lazy" className={`blob aspect-square object-cover ${className}`} />
   const sum = [...username.toLowerCase()].reduce((total, letter) => total + letter.charCodeAt(0), 0)
   return (
-    <span className={`blob grid aspect-square place-items-center bg-night-high ${className}`}>
+    <span className={`blob grid aspect-square place-items-center bg-cream-high ${className}`}>
       <Portrait name={portraits[sum % portraits.length]!} className="w-4/5" />
     </span>
   )

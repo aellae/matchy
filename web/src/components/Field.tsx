@@ -12,7 +12,7 @@ export function Field({ label, hint, error, ...input }: Props) {
         {label}
       </label>
       {hint && (
-        <p id={`${id}-hint`} className="text-sm text-rice-dim">
+        <p id={`${id}-hint`} className="text-sm text-ink-dim">
           {hint}
         </p>
       )}
@@ -20,13 +20,13 @@ export function Field({ label, hint, error, ...input }: Props) {
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={described || undefined}
-        className={`min-h-12 w-full rounded-2xl border-2 bg-night-raised px-4 text-base placeholder:text-rice-dim ${
-          error ? 'border-sakura-line' : 'border-rice-dim'
+        className={`min-h-12 w-full rounded-2xl border-2 bg-cream-raised px-4 text-base placeholder:text-ink-dim ${
+          error ? 'border-sakura-deep' : 'border-ink-dim'
         }`}
         {...input}
       />
       {error && (
-        <p id={`${id}-error`} className="font-bold text-sakura-line">
+        <p id={`${id}-error`} className="font-bold text-sakura-deep">
           <span aria-hidden="true">! </span>
           {error}
         </p>

@@ -16,7 +16,7 @@ export function Home() {
       />
       <div className="col-span-2 flex max-w-md flex-col gap-4 justify-self-center text-center md:col-span-1">
         <h1 className="text-4xl leading-tight sm:text-5xl">{user ? t('Hi, {name}!', { name: user.firstName }) : t('Two mochi, one heart')}</h1>
-        <p className="text-lg text-rice-dim">
+        <p className="text-lg text-ink-dim">
           {user
             ? t('Somebody out there likes what you like. Go and say hello.')
             : t('Meet people nearby who like what you like. Squish each other, and it’s a match.')}

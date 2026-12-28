@@ -1,4 +1,4 @@
-import { fillRegistration, join, linkFromMail, newName, password, signIn } from './people.ts'
+import { enter, fillRegistration, join, linkFromMail, newName, password, signIn } from './people.ts'
 import { expect, expectFrame, test } from './test.ts'
 
 test('from joining to signing out', async ({ page, context }) => {
@@ -91,4 +91,27 @@ test.describe('refusals', () => {
     await signIn(page, newName(), password)
     await expect(page.getByRole('alert')).toHaveText(/The username or the password is not right/)
   })
+})
+
+test('signing in leads to the page that asked for it', async ({ page }) => {
+  const name = newName()
+  await enter(page, name)
+  const signOut = page.getByRole('button', { name: 'Sign out' })
+  const fill = async () => {
+    await page.getByLabel('Username').fill(name)
+    await page.getByLabel('Password', { exact: true }).fill(password)
+    await page.getByRole('main').getByRole('button', { name: 'Sign in' }).click()
+  }
+  await signOut.click()
+  await expect(signOut).toBeHidden()
+  await page.goto('/activity?list=you-viewed')
+  await expect(page).toHaveURL('/sign-in')
+  await fill()
+  await expect(page).toHaveURL('/activity?list=you-viewed')
+
+  // Signing out is the end of a visit: the next person starts at home.
+  await signOut.click()
+  await expect(page).toHaveURL('/sign-in')
+  await fill()
+  await expect(page).toHaveURL('/')
 })

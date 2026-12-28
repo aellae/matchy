@@ -8,21 +8,24 @@
   --color-*: initial;
   --color-transparent: transparent;
   --color-current: currentColor;
-  --color-night: #080607;
-  --color-night-raised: #161214;
-  --color-night-high: #221c1f;
+  --color-cream: #fbf3e4;
+  --color-cream-raised: #fffcf5;
+  --color-cream-high: #f3e7d3;
   --color-matcha: #a6f1ac;
   --color-matcha-line: #51ff5f;
   --color-sakura: #e8a9c8;
   --color-sakura-line: #dd71a6;
-  --color-rice: #f4eef1;
-  --color-rice-dim: #b3a6ad;
+  /* Paint is too pale to read on cream: words, focus and state use these. */
+  --color-matcha-deep: #2c6e3a;
+  --color-sakura-deep: #a83268;
+  --color-ink: #33232b;
+  --color-ink-dim: #6e5862;
 
   --font-*: initial;
   --font-title: 'Mali', 'Comic Sans MS', cursive;
   --font-text: 'Nunito Variable', ui-rounded, system-ui, sans-serif;
 
-  /* Flat paint on black: no shadows or blurs. */
+  /* Flat paint on cream: no shadows or blurs. */
   --shadow-*: initial;
   --drop-shadow-*: initial;
   --blur-*: initial;
@@ -30,8 +33,8 @@
 
 @layer base {
   body {
-    background: var(--color-night);
-    color: var(--color-rice);
+    background: var(--color-cream);
+    color: var(--color-ink);
     font-family: var(--font-text);
   }
 
@@ -44,7 +47,7 @@
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-matcha-line);
+    outline: 3px solid var(--color-matcha-deep);
     outline-offset: 3px;
   }
 }

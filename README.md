@@ -55,6 +55,7 @@ In Matchy a "like" is called a **squish**, because the subject asks for a better
 | Ideas to break the ice | First lines for a new chat, about tags both people have. Choosing one writes it in the input, ready to change |
 | Typing | A small mochi bounces while the other person is writing |
 | Saved preferences | Ages and distance in the profile, where the suggestions start from. The filters on the page still win |
+| Nothing lost | Going back finds a list as it was left, unsaved profile changes are not dropped without a question, and signing in leads to the page that asked for it |
 | Italian | Interface, error messages and emails, chosen by the browser or in the footer |
 
 The subject only grades bonuses if the mandatory part is perfect, so they are built last.
@@ -267,13 +268,16 @@ Everything follows the hand-painted animation at the top of this page. While `mi
 
 | Colour | Value | Use |
 | --- | --- | --- |
-| Night | `#080607` | Background |
+| Cream | `#FBF3E4` | Background |
+| Ink | `#33232B` | Text |
 | Matcha | `#A6F1AC` | You: your messages, main buttons |
-| Matcha line | `#51FF5F` | Brush outline, focus, online |
+| Matcha line | `#51FF5F` | Brush outline |
+| Matcha deep | `#2C6E3A` | Links, focus, online |
 | Sakura | `#E8A9C8` | The other person: their messages, squishes |
 | Sakura line | `#DD71A6` | Brush outline, cheeks |
+| Sakura deep | `#A83268` | Unread, errors, destructive actions |
 
-Green and pink mean *you* and *them*, never a gender. The site is dark like the painting, works on phones, and shows still pictures to people who ask their system for less motion. The full rules are in [CLAUDE.md](CLAUDE.md#design).
+Green and pink mean *you* and *them*, never a gender. The site is cream, like rice flour under the mochi, works on phones, and shows still pictures to people who ask their system for less motion. The full rules are in [CLAUDE.md](CLAUDE.md#design).
 
 ## Roadmap
 

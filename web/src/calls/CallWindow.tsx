@@ -7,7 +7,7 @@ import type { Call, CallEngine } from './engine'
 import { t } from '../i18n/t'
 
 const Warning = ({ name }: { name: string }) => (
-  <p className="text-rice-dim">
+  <p className="text-ink-dim">
     {t('A call goes straight from your browser to the one of {name}. For that, each of you can see the other’s internet address (IP), which can reveal roughly where you are. Nothing is recorded.', { name })}
   </p>
 )
@@ -67,13 +67,13 @@ function Talk({ call, engine }: { call: Call; engine: CallEngine }) {
   return (
     <section
       aria-label={t('Call with {name}', { name: who.firstName })}
-      className="fixed inset-x-3 bottom-3 z-20 flex max-h-[calc(100dvh-1.5rem)] flex-col gap-3 overflow-y-auto rounded-3xl border-2 border-sakura bg-night-high p-4 sm:left-auto sm:w-96"
+      className="fixed inset-x-3 bottom-3 z-20 flex max-h-[calc(100dvh-1.5rem)] flex-col gap-3 overflow-y-auto rounded-3xl border-2 border-sakura-line bg-cream-high p-4 sm:left-auto sm:w-96"
     >
       <div className="flex items-center gap-3">
         <Avatar username={who.username} photo={who.photo} className="size-12 shrink-0" />
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-xl">{who.firstName}</h2>
-          <p role="status" className="text-sm text-rice-dim">
+          <p role="status" className="text-sm text-ink-dim">
             {{ ringing: t('Ringing…'), joining: t('Connecting…'), talking: t('You are talking') }[phase as 'ringing' | 'joining' | 'talking']}
           </p>
         </div>
@@ -116,7 +116,7 @@ function Video({ stream, label, muted = false, hidden = false }: VideoProps) {
       autoPlay
       playsInline
       muted={muted}
-      className={`blob aspect-[3/4] w-full bg-night object-cover ${hidden ? 'opacity-30' : ''}`}
+      className={`blob aspect-[3/4] w-full bg-ink object-cover ${hidden ? 'opacity-30' : ''}`}
     />
   )
 }

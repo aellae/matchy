@@ -31,7 +31,7 @@ export function MapPage() {
     <>
       <div>
         <h1 className="text-4xl">{t('Around you')}</h1>
-        <p className="text-lg text-rice-dim">
+        <p className="text-lg text-ink-dim">
           {t('People who fit and chose to be on the map. Each one is shown somewhere in their area, not where they are.')}
         </p>
       </div>
@@ -49,12 +49,12 @@ export function MapPage() {
               <li key={person.username}>
                 <Link
                   to={`/people/${person.username}`}
-                  className="flex items-center gap-3 rounded-3xl bg-night-raised p-3 font-bold"
+                  className="flex items-center gap-3 dough bg-cream-raised p-3 font-bold"
                 >
                   <Avatar username={person.username} photo={person.photo} className="size-14 shrink-0" />
                   <span className="min-w-0 break-words">
                     {person.firstName}, {person.age}
-                    <span className="block text-sm font-normal text-rice-dim">{person.place}</span>
+                    <span className="block text-sm font-normal text-ink-dim">{person.place}</span>
                   </span>
                 </Link>
               </li>
@@ -62,7 +62,7 @@ export function MapPage() {
           </ul>
         </section>
       )}
-      <p className="text-sm text-rice-dim">
+      <p className="text-sm text-ink-dim">
         {t('The map is drawn by OpenStreetMap, so its servers see your internet address and which area you look at. They never learn who you are here or who is on the map.')}
       </p>
     </>

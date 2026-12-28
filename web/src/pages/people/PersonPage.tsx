@@ -66,7 +66,7 @@ const Gone = () => (
   <div className="flex flex-col items-center gap-4 text-center">
     <Mochi who="them" pose="peek" className="size-40" />
     <h1 className="text-4xl">{t('We can’t find this person')}</h1>
-    <p className="text-lg text-rice-dim">{t('They may have left, or the address has a typo.')}</p>
+    <p className="text-lg text-ink-dim">{t('They may have left, or the address has a typo.')}</p>
     <TextLink to="/browse">{t('Meet other people')}</TextLink>
   </div>
 )
@@ -119,11 +119,11 @@ function Shown({ first, hasPicture }: { first: Stranger; hasPicture: boolean }) 
             <h1 className="text-4xl break-words">
               {firstName} {person.lastName}, {person.age}
             </h1>
-            <p className="break-words text-rice-dim">{person.username}</p>
+            <p className="break-words text-ink-dim">{person.username}</p>
           </div>
           <Presence person={person} />
           {(person.squished || person.squishedYou) && (
-            <p className="rounded-2xl border-2 border-sakura px-4 py-3 font-bold">
+            <p className="rounded-2xl border-2 border-sakura-line px-4 py-3 font-bold">
               {match
                 ? t('You are a match.')
                 : person.squishedYou
@@ -155,7 +155,7 @@ function Shown({ first, hasPicture }: { first: Stranger; hasPicture: boolean }) 
               {rich('To squish someone, {link} first.', { link: <TextLink to="/profile">{t('add a profile picture')}</TextLink> })}
             </p>
           )}
-          <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 [&_dd]:min-w-0 [&_dd]:font-bold [&_dd]:break-words [&_dt]:text-rice-dim">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 [&_dd]:min-w-0 [&_dd]:font-bold [&_dd]:break-words [&_dt]:text-ink-dim">
             <dt>{t('Fame')}</dt>
             <dd>{t('{n} of 100', { n: person.fame })}</dd>
             <dt>{t('Gender')}</dt>
@@ -167,7 +167,7 @@ function Shown({ first, hasPicture }: { first: Stranger; hasPicture: boolean }) 
                 <dt>{t('Lives near')}</dt>
                 <dd>
                   {person.place}
-                  {person.km !== null && <span className="block font-normal text-rice-dim">{distance(person.km)}</span>}
+                  {person.km !== null && <span className="block font-normal text-ink-dim">{distance(person.km)}</span>}
                 </dd>
               </>
             )}
@@ -183,7 +183,7 @@ function Shown({ first, hasPicture }: { first: Stranger; hasPicture: boolean }) 
             return (
               <li
                 key={tag}
-                className={`blob px-3 py-1.5 font-bold break-all ${common ? 'bg-matcha text-night' : 'border-2 border-rice-dim'}`}
+                className={`blob px-3 py-1.5 font-bold break-all ${common ? 'bg-matcha text-ink' : 'border-2 border-ink-dim'}`}
               >
                 #{tag}
                 {common && <span className="font-normal"> · {t('you too')}</span>}
@@ -197,7 +197,7 @@ function Shown({ first, hasPicture }: { first: Stranger; hasPicture: boolean }) 
           {t('Block')}
         </Button>
         {person.reported ? (
-          <p className="text-rice-dim">{t('You reported this account as fake.')}</p>
+          <p className="text-ink-dim">{t('You reported this account as fake.')}</p>
         ) : (
           <Button look="danger" size="small" busy={busy} onClick={() => setAsking('report')}>
             {t('Report as fake')}
@@ -253,7 +253,7 @@ function Shown({ first, hasPicture }: { first: Stranger; hasPicture: boolean }) 
 
 const Presence = ({ person }: { person: Stranger }) => (
   <p className="flex items-center gap-2">
-    {person.online && <span aria-hidden="true" className="size-3 rounded-full bg-matcha-line" />}
+    {person.online && <span aria-hidden="true" className="size-3 rounded-full bg-matcha-deep" />}
     {person.online
       ? t('Online now')
       : person.lastSeen
@@ -271,7 +271,7 @@ function Pictures({ person }: { person: Stranger }) {
       <img
         src={photoUrl(photos[chosen]!)}
         alt={t('Picture {n} of {name}', { n: chosen + 1, name: firstName })}
-        className="blob aspect-square w-full bg-night-raised object-contain"
+        className="blob aspect-square w-full bg-cream-raised object-contain"
       />
       {photos.length > 1 && (
         <ul className="grid grid-cols-5 gap-2">
@@ -282,7 +282,7 @@ function Pictures({ person }: { person: Stranger }) {
                 aria-label={t('Show picture {n}', { n: index + 1 })}
                 aria-pressed={index === chosen}
                 onClick={() => setChosen(index)}
-                className="blob w-full cursor-pointer overflow-hidden border-3 border-transparent aria-pressed:border-sakura"
+                className="blob w-full cursor-pointer overflow-hidden border-3 border-transparent aria-pressed:border-sakura-deep"
               >
                 <img src={photoUrl(id)} alt="" className="aspect-square w-full object-cover" />
               </button>
