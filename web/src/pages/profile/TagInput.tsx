@@ -3,6 +3,7 @@ import { searchTags } from '../../api/profile'
 import { Button } from '../../components/Button'
 import { Field } from '../../components/Field'
 import { useSuggestions } from '../../forms/useSuggestions'
+import { t } from '../../i18n/t'
 
 const maxTags = 10
 const clean = (text: string) => text.trim().replace(/^#/, '').toLowerCase()
@@ -11,8 +12,8 @@ type Props = { label?: string; hint?: string; tags: string[]; onChange: (tags: s
 
 /** Tags as removable pills, with popular ones suggested while typing. */
 export function TagInput({
-  label = 'Interests',
-  hint = `Up to ${maxTags}, such as #vegan or #geek. Press Enter after each one.`,
+  label = t('Interests'),
+  hint = t('Up to {n}, such as #vegan or #geek. Press Enter after each one.', { n: maxTags }),
   tags,
   onChange,
   error,
@@ -25,7 +26,7 @@ export function TagInput({
     const tag = clean(value)
     if (!tag) return
     if (!/^[\p{L}\p{N}][\p{L}\p{M}\p{N}_-]{1,29}$/u.test(tag)) {
-      setProblem('Tags have 2 to 30 letters, numbers, dashes or underscores.')
+      setProblem(t('Tags have 2 to 30 letters, numbers, dashes or underscores.'))
       return
     }
     setProblem('')
@@ -60,20 +61,20 @@ export function TagInput({
           </div>
           {!problem && !error && (
             <Button look="quiet" onClick={() => add(text)}>
-              Add
+              {t('Add')}
             </Button>
           )}
         </div>
       ) : (
-        <p className="text-sm text-rice-dim">That’s all {maxTags}. Remove one to add another.</p>
+        <p className="text-sm text-rice-dim">{t('That’s all {n}. Remove one to add another.', { n: maxTags })}</p>
       )}
       {tags.length > 0 && (
-        <ul aria-label={label === 'Interests' ? 'Your interests' : label} className="flex flex-wrap gap-2">
+        <ul aria-label={label === t('Interests') ? t('Your interests') : label} className="flex flex-wrap gap-2">
           {tags.map((tag) => (
             <li key={tag}>
               <button
                 type="button"
-                aria-label={`Remove ${tag}`}
+                aria-label={t('Remove {tag}', { tag })}
                 onClick={() => onChange(tags.filter((other) => other !== tag))}
                 className="blob flex min-h-10 max-w-full cursor-pointer items-center gap-2 bg-matcha px-3 font-bold break-all text-night"
               >
@@ -84,7 +85,7 @@ export function TagInput({
         </ul>
       )}
       {suggestions.length > 0 && tags.length < maxTags && (
-        <ul aria-label="Suggested interests" className="flex flex-wrap gap-2">
+        <ul aria-label={t('Suggested interests')} className="flex flex-wrap gap-2">
           {suggestions.map((tag) => (
             <li key={tag}>
               <button

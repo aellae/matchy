@@ -11,6 +11,7 @@ import { Loading } from '../../mochi/Mochi'
 import { useSession } from '../../session/session'
 import { FormPage } from './FormPage'
 import { BirthDateField, UsernameField } from './Register'
+import { rich, t } from '../../i18n/t'
 
 /** The rest of an account, for people who came from another site. */
 export function Welcome() {
@@ -21,28 +22,28 @@ export function Welcome() {
 
   if (lost) {
     return (
-      <FormPage title="Please start again" pose="flat">
+      <FormPage title={t('Please start again')} pose="flat">
         <Notice kind="problem">{lost.message}</Notice>
-        <TextLink to="/sign-in">Sign in</TextLink>
+        <TextLink to="/sign-in">{t('Sign in')}</TextLink>
       </FormPage>
     )
   }
   if (!known) return <Loading />
   return (
-    <FormPage title="Almost there" pose="wonder">
+    <FormPage title={t('Almost there')} pose="wonder">
       <p>
-        Your email address is <strong className="break-all">{known.email}</strong>. Nobody else sees it.
+        {rich('Your email address is {email}. Nobody else sees it.', { email: <strong className="break-all">{known.email}</strong> })}
       </p>
       {error && <Notice kind="problem">{error.message}</Notice>}
       <form onSubmit={onSubmit} className="flex flex-col gap-5">
         <UsernameField error={fields.username} />
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="First name" name="firstName" defaultValue={known.firstName} error={fields.firstName} required maxLength={50} />
-          <Field label="Last name" name="lastName" defaultValue={known.lastName} error={fields.lastName} required maxLength={50} />
+          <Field label={t('First name')} name="firstName" defaultValue={known.firstName} error={fields.firstName} required maxLength={50} />
+          <Field label={t('Last name')} name="lastName" defaultValue={known.lastName} error={fields.lastName} required maxLength={50} />
         </div>
         <BirthDateField error={fields.birthDate} />
         <Button type="submit" busy={busy}>
-          {busy ? 'Joining…' : 'Join'}
+          {busy ? t('Joining…') : t('Join')}
         </Button>
       </form>
     </FormPage>

@@ -6,6 +6,7 @@ import { Card } from '../../components/Card'
 import { Notice } from '../../components/Notice'
 import { useAction } from '../../forms/useAction'
 import { useLoad } from '../../forms/useLoad'
+import { t } from '../../i18n/t'
 
 /** The only place where blocked people still appear. Hidden while there are none. */
 export function BlockedCard() {
@@ -14,8 +15,8 @@ export function BlockedCard() {
   if (!people?.length) return null
   return (
     <Card>
-      <h2 className="text-2xl">People you blocked</h2>
-      <p className="text-rice-dim">You can’t find each other. Unblocking doesn’t bring back a squish or a match.</p>
+      <h2 className="text-2xl">{t('People you blocked')}</h2>
+      <p className="text-rice-dim">{t('You can’t find each other. Unblocking doesn’t bring back a squish or a match.')}</p>
       {problem && <Notice kind="problem">{problem}</Notice>}
       <ul className="flex flex-col gap-3">
         {people.map(({ username, firstName }) => (
@@ -28,7 +29,7 @@ export function BlockedCard() {
               look="quiet"
               size="small"
               busy={busy}
-              aria-label={`Unblock ${username}`}
+              aria-label={t('Unblock {name}', { name: username })}
               onClick={() =>
                 void run(async () => {
                   await unblock(username)
@@ -36,7 +37,7 @@ export function BlockedCard() {
                 })
               }
             >
-              Unblock
+              {t('Unblock')}
             </Button>
           </li>
         ))}

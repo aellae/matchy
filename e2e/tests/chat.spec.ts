@@ -1,6 +1,47 @@
 import { complete, enter, newName, squish } from './people.ts'
 import { expect, expectFrame, test } from './test.ts'
 
+test('breaking the ice and seeing the other type', async ({ page, other }) => {
+  const [me, them] = [newName(), newName()]
+  await Promise.all([enter(page, me), enter(other, them)])
+  await Promise.all([complete(page), complete(other, { gender: 'man' })])
+  await squish(page, them)
+  await squish(other, me)
+  await Promise.all([page.goto(`/chat/${them}`), other.goto(`/chat/${me}`)])
+  const ideas = page.getByRole('region', { name: 'Ideas to break the ice' })
+  await expect(ideas.getByRole('listitem')).toHaveCount(3)
+  await expectFrame(page)
+
+  // An idea is only written down. It stays ours to change and to send.
+  const first = ideas.getByRole('listitem').first().getByRole('button')
+  await expect(first).toHaveText(/#(tea|painting|cats)/)
+  const idea = await first.innerText()
+  await ideas.getByRole('button', { name: 'Other ideas' }).click()
+  await expect(first).not.toHaveText(idea)
+  const chosen = await first.innerText()
+  await first.click()
+  const input = page.getByLabel('Message', { exact: true })
+  await expect(input).toBeFocused()
+  await expect(input).toHaveValue(chosen)
+  await expect(other.getByRole('log')).not.toContainText(chosen)
+
+  await expect(other.getByText('Momo is typing…')).toBeHidden()
+  await input.press('End')
+  await input.pressSequentially(' :)')
+  await expect(other.getByText('Momo is typing…')).toBeVisible()
+  await expect(page.getByText('Momo is typing…')).toBeHidden()
+  await expectFrame(other)
+  await page.getByRole('button', { name: 'Send' }).click()
+  await expect(other.getByRole('log')).toContainText(`Momo: ${chosen} :)`)
+  await expect(other.getByText('Momo is typing…')).toBeHidden()
+  await expect(ideas).toBeHidden()
+
+  // Without a message it passes by itself.
+  await input.pressSequentially('hm')
+  await expect(other.getByText('Momo is typing…')).toBeVisible()
+  await expect(other.getByText('Momo is typing…')).toBeHidden({ timeout: 10_000 })
+})
+
 test('chatting live, from any page, until the match ends', async ({ page, other }) => {
   const [me, them] = [newName(), newName()]
   await Promise.all([enter(page, me), enter(other, them)])

@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router'
-import { getNotifications, markRead } from '../../api/live'
+import { getNotifications, isPassing, markRead } from '../../api/live'
 import { Avatar } from '../../components/Avatar'
 import { Retry } from '../../components/Retry'
 import { when } from '../../components/when'
@@ -9,12 +9,13 @@ import { useLive, useLiveEvents } from '../../live/live'
 import { Ticks } from '../../mochi/marks'
 import { Loading, Mochi } from '../../mochi/Mochi'
 import { describe } from './texts'
+import { t } from '../../i18n/t'
 
 export function NotificationsPage() {
   const { data: news, error, reload } = useLoad(getNotifications)
   const { setUnread } = useLive()
   useLiveEvents((event) => {
-    if (event.kind !== 'changed' && event.kind !== 'call') reload()
+    if (event.kind !== 'changed' && !isPassing(event)) reload()
   })
   useEffect(() => {
     const ids = news?.filter((one) => !one.read).map((one) => one.id) ?? []
@@ -27,11 +28,11 @@ export function NotificationsPage() {
   if (!news) return <Loading />
   return (
     <div className="flex w-full max-w-2xl flex-1 flex-col gap-6 self-center">
-      <h1 className="text-4xl">News</h1>
+      <h1 className="text-4xl">{t('News')}</h1>
       {news.length === 0 && (
         <div className="flex flex-col items-center gap-3 text-center">
           <Mochi who="them" pose="peek" className="size-32" />
-          <p>Nothing yet. Visit a few people, and they will notice you.</p>
+          <p>{t('Nothing yet. Visit a few people, and they will notice you.')}</p>
         </div>
       )}
       <ul className="flex flex-col gap-2">
@@ -49,7 +50,7 @@ export function NotificationsPage() {
                 </span>
                 {!one.read && (
                   <span className="flex shrink-0 items-center gap-1 text-sm font-bold text-sakura">
-                    <Ticks who="them" /> New
+                    <Ticks who="them" /> {t('New')}
                   </span>
                 )}
               </Link>

@@ -1,5 +1,6 @@
 import { getProviders, oauthAddress } from '../../api/oauth'
 import { useLoad } from '../../forms/useLoad'
+import { t } from '../../i18n/t'
 
 /** Ways in with another site. Shows nothing when none is set up. */
 export function OtherSites() {
@@ -14,7 +15,7 @@ export function OtherSites() {
           href={oauthAddress(id)}
           className="blob squash inline-flex min-h-12 items-center justify-center border-2 border-rice-dim px-6 py-2 text-lg font-extrabold"
         >
-          Continue with {name}
+          {t('Continue with {name}', { name })}
         </a>
       ))}
     </div>

@@ -83,6 +83,17 @@ func (s *server) say(w http.ResponseWriter, r *http.Request, a domain.Account) e
 	return nil
 }
 
+func (s *server) typing(w http.ResponseWriter, r *http.Request, a domain.Account) error {
+	if err := allow(s.limits.typing, a.ID); err != nil {
+		return err
+	}
+	if err := s.chats.Typing(r.Context(), a, r.PathValue("username")); err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
 func (s *server) readChat(w http.ResponseWriter, r *http.Request, a domain.Account) error {
 	var in struct{ UpTo int64 }
 	if err := readJSON(w, r, &in); err != nil {

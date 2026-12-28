@@ -289,7 +289,16 @@ func TestLive(t *testing.T) {
 	defer web.Close()
 
 	events, second := bob.socket(web.URL), bob.socket(web.URL)
-	if p := anna.looks("bob"); !p.Online || p.LastSeen == nil {
+	p := anna.looks("bob")
+	// The time is stored just after the socket opens, so it may take a moment.
+	for range 100 {
+		if p.LastSeen != nil {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+		p = anna.looks("bob")
+	}
+	if !p.Online || p.LastSeen == nil {
 		t.Errorf("bob should be online: %+v", p)
 	}
 	if bob.looks("anna").Online {

@@ -1,5 +1,6 @@
 import { getRelays, sendSignal, type Signal, type SignalKind } from '../api/call'
 import { ApiError } from '../api/client'
+import { t } from '../i18n/t'
 
 export type Someone = { username: string; firstName: string; photo: string }
 
@@ -68,11 +69,11 @@ export class CallEngine {
     const call = this.now
     if (call?.phase !== 'asking') return
     this.#change({ phase: 'ringing', video })
-    this.#within(patience.ring, () => this.hangUp(`${call.who.firstName} didn’t answer.`))
+    this.#within(patience.ring, () => this.hangUp(t('{name} didn’t answer.', { name: call.who.firstName })))
     try {
       if (!(await this.#listen(call.id, video))) return
       const { reached } = await sendSignal(call.who.username, { kind: 'ring', call: call.id, video })
-      if (!reached && this.#still(call.id)) this.#finish(`${call.who.firstName} isn’t online right now.`)
+      if (!reached && this.#still(call.id)) this.#finish(t('{name} isn’t online right now.', { name: call.who.firstName }))
     } catch (error) {
       if (this.#still(call.id)) this.#finish(explain(error))
     }
@@ -105,7 +106,7 @@ export class CallEngine {
   }
 
   /** Ends the call from this side. */
-  hangUp(note = 'The call has ended.') {
+  hangUp(note = t('The call has ended.')) {
     const phase = this.now?.phase
     if (!phase || phase === 'over') return
     if (phase === 'asking') return this.close()
@@ -168,11 +169,11 @@ export class CallEngine {
     }
     switch (signal.kind) {
       case 'decline':
-        return this.#finish(`${name} can’t talk right now.`)
+        return this.#finish(t('{name} can’t talk right now.', { name }))
       case 'busy':
-        return this.#finish(`${name} is in another call.`)
+        return this.#finish(t('{name} is in another call.', { name }))
       case 'end':
-        return known.phase === 'incoming' || known.phase === 'asking' ? this.close() : this.#finish('The call has ended.')
+        return known.phase === 'incoming' || known.phase === 'asking' ? this.close() : this.#finish(t('The call has ended.'))
       case 'accept':
         if (known.phase === 'ringing') await this.#reply(known, signal.description ?? '')
         return
@@ -223,8 +224,8 @@ export class CallEngine {
         clearTimeout(this.#timer)
         this.#change({ phase: 'talking', since: this.now?.since ?? Date.now() })
       }
-      if (state === 'disconnected') this.#within(patience.lost, () => this.hangUp('The connection was lost.'))
-      if (state === 'failed') this.hangUp(this.now?.since ? 'The connection was lost.' : apart)
+      if (state === 'disconnected') this.#within(patience.lost, () => this.hangUp(t('The connection was lost.')))
+      if (state === 'failed') this.hangUp(this.now?.since ? t('The connection was lost.') : apart)
     }
     this.#within(patience.join, () => this.hangUp(apart))
     if (offer) await line.setRemoteDescription({ type: 'offer', sdp: offer })
@@ -249,7 +250,7 @@ export class CallEngine {
     })
     if (!this.#still(call.id)) return
     const { reached } = await sendSignal(call.who.username, { kind, call: call.id, description: line.localDescription?.sdp })
-    if (!reached && this.#still(call.id)) this.#finish('The call has ended.')
+    if (!reached && this.#still(call.id)) this.#finish(t('The call has ended.'))
   }
 
   #tell(kind: SignalKind) {
@@ -271,20 +272,20 @@ export class CallEngine {
   }
 }
 
-const apart = 'Your two networks don’t let you reach each other. Try another connection.'
-const unreadable = 'The call couldn’t start. Please try again.'
+const apart = t('Your two networks don’t let you reach each other. Try another connection.')
+const unreadable = t('The call couldn’t start. Please try again.')
 
 function explain(error: unknown) {
   if (error instanceof ApiError) return error.message
   switch (error instanceof DOMException && error.name) {
     case 'NotAllowedError':
-      return 'Your browser didn’t give us the microphone or camera. Allow them in the address bar, then call again.'
+      return t('Your browser didn’t give us the microphone or camera. Allow them in the address bar, then call again.')
     case 'NotFoundError':
-      return 'We found no microphone or camera on this device.'
+      return t('We found no microphone or camera on this device.')
     case 'NotReadableError':
-      return 'Another program is using your microphone or camera.'
+      return t('Another program is using your microphone or camera.')
     case 'SecurityError':
-      return 'Calls only work over a secure connection.'
+      return t('Calls only work over a secure connection.')
     default:
       return unreadable
   }

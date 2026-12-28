@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Layout } from '../components/Layout'
 import { Mochi, type Pose } from '../mochi/Mochi'
+import { t } from '../i18n/t'
 
 function Problem({ title, pose, children }: { title: string; pose: Pose; children: ReactNode }) {
   return (
@@ -11,7 +12,7 @@ function Problem({ title, pose, children }: { title: string; pose: Pose; childre
         <p className="text-lg text-rice-dim">{children}</p>
         {/* A real link instead of a router one: it also starts the app afresh. */}
         <a href="/" className="font-bold text-matcha underline underline-offset-4">
-          Back to the start
+          {t('Back to the start')}
         </a>
       </div>
     </Layout>
@@ -19,14 +20,14 @@ function Problem({ title, pose, children }: { title: string; pose: Pose; childre
 }
 
 export const NotFound = () => (
-  <Problem title="There is nothing here" pose="peek">
-    The page may have moved, or the address has a typo.
+  <Problem title={t('There is nothing here')} pose="peek">
+    {t('The page may have moved, or the address has a typo.')}
   </Problem>
 )
 
 /** Replaces a page that crashed, so that nobody is left with an empty screen. */
 export const Crashed = () => (
-  <Problem title="Something went wrong" pose="flat">
-    This page stopped working. Loading it again usually helps.
+  <Problem title={t('Something went wrong')} pose="flat">
+    {t('This page stopped working. Loading it again usually helps.')}
   </Problem>
 )

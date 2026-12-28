@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { t } from '../i18n/t'
 
 type Props = { label: string; name: string; hint?: string; error?: string; defaultValue: string; maxLength: number }
 
@@ -11,7 +12,7 @@ export function TextArea({ label, name, hint, error, defaultValue, maxLength }: 
         {label}
       </label>
       <p id={`${id}-hint`} className="text-sm text-rice-dim">
-        {hint} {length} of {maxLength} characters.
+        {hint} {t('{length} of {max} characters.', { length, max: maxLength })}
       </p>
       <textarea
         id={id}

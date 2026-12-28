@@ -9,6 +9,7 @@ import { useLoad } from '../../forms/useLoad'
 import { Loading } from '../../mochi/Mochi'
 import { Incomplete } from '../people/Incomplete'
 import { WorldMap } from './WorldMap'
+import { t } from '../../i18n/t'
 
 type Loaded = { shown: boolean; map: PeopleMap } | null
 
@@ -29,20 +30,20 @@ export function MapPage() {
   return (
     <>
       <div>
-        <h1 className="text-4xl">Around you</h1>
+        <h1 className="text-4xl">{t('Around you')}</h1>
         <p className="text-lg text-rice-dim">
-          People who fit and chose to be on the map. Each one is shown somewhere in their area, not where they are.
+          {t('People who fit and chose to be on the map. Each one is shown somewhere in their area, not where they are.')}
         </p>
       </div>
       <p>
-        {shown ? 'You are on the map too.' : 'You are not on the map.'}{' '}
-        <TextLink to="/profile#map">{shown ? 'Change this' : 'Join it from your profile'}</TextLink>
+        {shown ? t('You are on the map too.') : t('You are not on the map.')}{' '}
+        <TextLink to="/profile#map">{shown ? t('Change this') : t('Join it from your profile')}</TextLink>
       </p>
-      {map.people.length === 0 && <p>Nobody who fits is on the map yet.</p>}
+      {map.people.length === 0 && <p>{t('Nobody who fits is on the map yet.')}</p>}
       <WorldMap home={map.home} people={map.people} onGroup={setGroup} />
       {group.length > 0 && (
-        <section aria-label="People here" className="flex flex-col gap-4">
-          <h2 className="text-2xl">{group.length} people here</h2>
+        <section aria-label={t('People here')} className="flex flex-col gap-4">
+          <h2 className="text-2xl">{t('{n} people here', { n: group.length })}</h2>
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {group.map((person) => (
               <li key={person.username}>
@@ -62,8 +63,7 @@ export function MapPage() {
         </section>
       )}
       <p className="text-sm text-rice-dim">
-        The map is drawn by OpenStreetMap, so its servers see your internet address and which area you look at. They
-        never learn who you are here or who is on the map.
+        {t('The map is drawn by OpenStreetMap, so its servers see your internet address and which area you look at. They never learn who you are here or who is on the map.')}
       </p>
     </>
   )

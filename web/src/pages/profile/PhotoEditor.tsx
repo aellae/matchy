@@ -6,20 +6,21 @@ import { Dialog } from '../../components/Dialog'
 import { Notice } from '../../components/Notice'
 import { useAction } from '../../forms/useAction'
 import { filters, smallest, svgMatrix, toEdit, turned, untouched, type Draft, type Filter, type Shape, type Size } from './edit'
+import { t } from '../../i18n/t'
 
 const shapes: { value: Shape; label: string }[] = [
-  { value: 'whole', label: 'Original' },
-  { value: 'square', label: 'Square' },
-  { value: 'tall', label: 'Tall' },
-  { value: 'wide', label: 'Wide' },
+  { value: 'whole', label: t('Original') },
+  { value: 'square', label: t('Square') },
+  { value: 'tall', label: t('Tall') },
+  { value: 'wide', label: t('Wide') },
 ]
 const looks: { value: Filter; label: string }[] = [
-  { value: 'none', label: 'None' },
-  { value: 'mono', label: 'Black and white' },
-  { value: 'warm', label: 'Warm' },
-  { value: 'cool', label: 'Cool' },
-  { value: 'bright', label: 'Bright' },
-  { value: 'faded', label: 'Faded' },
+  { value: 'none', label: t('None') },
+  { value: 'mono', label: t('Black and white') },
+  { value: 'warm', label: t('Warm') },
+  { value: 'cool', label: t('Cool') },
+  { value: 'bright', label: t('Bright') },
+  { value: 'faded', label: t('Faded') },
 ]
 const share = (value: number) => `${value * 100}%`
 const clamp = (value: number) => Math.min(Math.max(value, 0), 1)
@@ -44,7 +45,7 @@ export function PhotoEditor({ id, onSaved, onClose }: Props) {
   const matrix = filters[draft.filter]
 
   return (
-    <Dialog title="Edit picture" onClose={onClose}>
+    <Dialog title={t('Edit picture')} onClose={onClose}>
       {problem && <Notice kind="problem">{problem}</Notice>}
       <svg width="0" height="0" className="absolute" aria-hidden="true">
         {matrix && (
@@ -60,42 +61,42 @@ export function PhotoEditor({ id, onSaved, onClose }: Props) {
         filter={matrix ? `url("#${filterId}")` : 'none'}
         edit={edit}
         onSize={setOriginal}
-        onProblem={() => setProblem("We can't show this picture. Load the page again.")}
+        onProblem={() => setProblem(t('We can’t show this picture. Load the page again.'))}
         onMove={(x, y) =>
           setDraft((now) => ({ ...now, left: clamp(now.left + x), top: clamp(now.top + y) }))
         }
       />
       <div className="flex flex-wrap gap-3">
         <Button look="quiet" size="small" onClick={() => change({ turns: (draft.turns + 3) % 4 })}>
-          Turn left
+          {t('Turn left')}
         </Button>
         <Button look="quiet" size="small" onClick={() => change({ turns: (draft.turns + 1) % 4 })}>
-          Turn right
+          {t('Turn right')}
         </Button>
       </div>
       <div onChange={(event) => change({ shape: (event.target as HTMLInputElement).value as Shape })}>
-        <Choices legend="Shape" name="shape" type="radio" options={shapes} chosen={[draft.shape]} />
+        <Choices legend={t('Shape')} name="shape" type="radio" options={shapes} chosen={[draft.shape]} />
       </div>
       <div className="flex flex-col gap-2">
-        <Slider label="Frame size" value={size} min={Math.min(least, 1)} onChange={(value) => change({ size: value })} />
+        <Slider label={t('Frame size')} value={size} min={Math.min(least, 1)} onChange={(value) => change({ size: value })} />
         <Slider
-          label="Left to right"
+          label={t('Left to right')}
           value={draft.left}
           disabled={!edit || edit.width > 0.999}
           onChange={(left) => change({ left })}
         />
         <Slider
-          label="Top to bottom"
+          label={t('Top to bottom')}
           value={draft.top}
           disabled={!edit || edit.height > 0.999}
           onChange={(top) => change({ top })}
         />
       </div>
       <div onChange={(event) => change({ filter: (event.target as HTMLInputElement).value as Filter })}>
-        <Choices legend="Filter" name="filter" type="radio" options={looks} chosen={[draft.filter]} />
+        <Choices legend={t('Filter')} name="filter" type="radio" options={looks} chosen={[draft.filter]} />
       </div>
-      {tooSmall && <Notice kind="problem">This picture is too small for this shape. Choose another one.</Notice>}
-      <p className="text-rice-dim">Saving replaces the picture. What you cut away is deleted.</p>
+      {tooSmall && <Notice kind="problem">{t('This picture is too small for this shape. Choose another one.')}</Notice>}
+      <p className="text-rice-dim">{t('Saving replaces the picture. What you cut away is deleted.')}</p>
       <div className="flex flex-wrap gap-3">
         <Button
           busy={busy}
@@ -108,10 +109,10 @@ export function PhotoEditor({ id, onSaved, onClose }: Props) {
             })
           }
         >
-          {busy ? 'One moment…' : 'Save picture'}
+          {busy ? t('One moment…') : t('Save picture')}
         </Button>
         <Button look="quiet" onClick={onClose}>
-          Cancel
+          {t('Cancel')}
         </Button>
       </div>
     </Dialog>
@@ -167,7 +168,7 @@ function Stage({ id, original, turns, filter, edit, onSize, onProblem, onMove }:
     >
       <img
         src={photoUrl(id)}
-        alt="Preview"
+        alt={t('Preview')}
         draggable={false}
         onLoad={({ currentTarget: { naturalWidth: width, naturalHeight: height } }) => onSize({ width, height })}
         onError={onProblem}

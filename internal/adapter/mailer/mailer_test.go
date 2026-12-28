@@ -78,7 +78,7 @@ func start(t *testing.T, refuse int) (*Mailer, <-chan string, *bytes.Buffer) {
 
 func TestDeliversBothVersions(t *testing.T) {
 	m, got, _ := start(t, 1) // One refusal, so this also covers trying again.
-	m.Confirm(domain.Account{Username: "momo", Email: "momo@example.com", FirstName: "Zoë <b>"}, "TOKEN")
+	m.Confirm(domain.English, domain.Account{Username: "momo", Email: "momo@example.com", FirstName: "Zoë <b>"}, "TOKEN")
 	m.Close(context.Background())
 	msg, err := mail.ReadMessage(strings.NewReader(<-got))
 	if err != nil {
@@ -109,7 +109,7 @@ func TestDeliversBothVersions(t *testing.T) {
 
 func TestFailureIsLoggedWithoutTheAddress(t *testing.T) {
 	m, _, logs := start(t, 100)
-	m.ResetPassword(domain.Account{Username: "momo", Email: "momo@example.com"}, "TOKEN")
+	m.ResetPassword(domain.English, domain.Account{Username: "momo", Email: "momo@example.com"}, "TOKEN")
 	m.Close(context.Background())
 	if !strings.Contains(logs.String(), "451") {
 		t.Errorf("the failure should be logged: %s", logs)
@@ -117,5 +117,35 @@ func TestFailureIsLoggedWithoutTheAddress(t *testing.T) {
 	if strings.Contains(logs.String(), "momo") || strings.Contains(logs.String(), "TOKEN") {
 		t.Errorf("private details in the log: %s", logs)
 	}
-	m.Confirm(domain.Account{}, "") // After closing: must not panic.
+	m.Confirm(domain.English, domain.Account{}, "") // After closing: must not panic.
+}
+
+func TestEveryEmailInItalian(t *testing.T) {
+	m, got, _ := start(t, 0)
+	to := domain.Account{Username: "momo", Email: "momo@example.com", FirstName: "Zoë"}
+	m.Confirm(domain.Italian, to, "TOKEN")
+	m.AlreadyRegistered(domain.Italian, to)
+	m.ResetPassword(domain.Italian, to, "TOKEN")
+	m.ConfirmNewEmail(domain.Italian, to, "TOKEN")
+	m.EmailChanged(domain.Italian, to)
+	m.Close(context.Background())
+	for _, subject := range []string{"Conferma il tuo indirizzo email", "Hai già un account", "Scegli una nuova password",
+		"Conferma il tuo nuovo indirizzo email", "Il tuo indirizzo email è cambiato"} {
+		msg, err := mail.ReadMessage(strings.NewReader(<-got))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if title, err := new(mime.WordDecoder).DecodeHeader(msg.Header.Get("Subject")); err != nil || title != subject {
+			t.Errorf("subject %q, error %v, want %q", title, err, subject)
+		}
+		body, err := io.ReadAll(quotedprintable.NewReader(msg.Body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, part := range []string{"Ciao Zoë,", `lang="it"`, "Se il pulsante non funziona", "momo"} {
+			if !strings.Contains(string(body), part) {
+				t.Errorf("%s: %q is missing in %s", subject, part, body)
+			}
+		}
+	}
 }

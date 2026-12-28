@@ -1,13 +1,15 @@
 import { Link } from 'react-router'
 import type { Person } from '../../api/people'
 import { Avatar } from '../../components/Avatar'
+import { language } from '../../i18n/language'
+import { t } from '../../i18n/t'
 
-export const distance = (km: number | null) => (km === null ? '' : km < 1 ? 'In your area' : `${km.toLocaleString('en')} km away`)
+export const distance = (km: number | null) => (km === null ? '' : km < 1 ? t('In your area') : t('{km} km away', { km: km.toLocaleString(language) }))
 
 export const relation = ({ squished, squishedYou }: Person) => {
-  if (squished && squishedYou) return 'It’s a match'
-  if (squishedYou) return 'Squished you'
-  return squished ? 'You squished them' : ''
+  if (squished && squishedYou) return t('It’s a match')
+  if (squishedYou) return t('Squished you')
+  return squished ? t('You squished them') : ''
 }
 
 export function PersonCard({ person, note }: { person: Person; note?: string }) {
@@ -25,11 +27,11 @@ export function PersonCard({ person, note }: { person: Person; note?: string }) 
         <p className="text-sm break-words text-rice-dim">{person.place}</p>
       </div>
       <p className="text-sm font-bold">
-        {[distance(person.km), `Fame ${person.fame}`].filter(Boolean).join(' · ')}
+        {[distance(person.km), t('Fame {n}', { n: person.fame })].filter(Boolean).join(' · ')}
       </p>
       {person.common.length > 0 && (
         <p className="text-sm break-words">
-          <span className="text-rice-dim">You both like </span>
+          <span className="text-rice-dim">{t('You both like')} </span>
           <span className="font-bold text-matcha">{person.common.map((tag) => `#${tag}`).join(' ')}</span>
         </p>
       )}

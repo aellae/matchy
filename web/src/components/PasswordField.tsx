@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Field } from './Field'
+import { t } from '../i18n/t'
 
 type Props = { label: string; name?: string; hint?: string; error?: string; isNew?: boolean }
 
@@ -28,7 +29,7 @@ export function PasswordField({ label, name = 'password', hint, error, isNew = f
           onChange={(event) => setVisible(event.target.checked)}
           className="size-4 accent-matcha"
         />
-        Show password
+        {t('Show password')}
       </label>
     </div>
   )

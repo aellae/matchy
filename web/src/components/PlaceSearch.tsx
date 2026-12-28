@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { searchPlaces, type Place } from '../api/profile'
 import { useSuggestions } from '../forms/useSuggestions'
 import { Field } from './Field'
+import { t } from '../i18n/t'
 
 type Props = { label: string; disabled?: boolean; error?: string; onChoose: (place: Place) => void }
 
@@ -21,7 +22,7 @@ export function PlaceSearch({ label, disabled, error, onChoose }: Props) {
         onChange={(event) => setText(event.target.value)}
       />
       {places.length > 0 && (
-        <ul aria-label="Matching places" className="flex flex-col gap-1">
+        <ul aria-label={t('Matching places')} className="flex flex-col gap-1">
           {places.map((place) => (
             <li key={place.id}>
               <button

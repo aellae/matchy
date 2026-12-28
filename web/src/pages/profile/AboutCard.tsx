@@ -8,9 +8,10 @@ import { TextArea } from '../../components/TextArea'
 import { useForm } from '../../forms/useForm'
 import type { CardProps } from './ProfilePage'
 import { TagInput } from './TagInput'
+import { t } from '../../i18n/t'
 
-const labels = { woman: 'Woman', man: 'Man', 'non-binary': 'Non-binary' }
-const plurals = { woman: 'Women', man: 'Men', 'non-binary': 'Non-binary people' }
+const labels = { woman: t('Woman'), man: t('Man'), 'non-binary': t('Non-binary') }
+const plurals = { woman: t('Women'), man: t('Men'), 'non-binary': t('Non-binary people') }
 
 export function AboutCard({ profile, onChange }: CardProps) {
   const [tags, setTags] = useState(profile.tags)
@@ -29,10 +30,10 @@ export function AboutCard({ profile, onChange }: CardProps) {
   })
   return (
     <Card>
-      <h2 className="text-2xl">About you</h2>
+      <h2 className="text-2xl">{t('About you')}</h2>
       <form onSubmit={onSubmit} onChange={() => setSaved(false)} className="flex flex-col gap-6">
         <Choices
-          legend="I am a"
+          legend={t('I am a')}
           name="gender"
           type="radio"
           options={genders.map((value) => ({ value, label: labels[value] }))}
@@ -40,8 +41,8 @@ export function AboutCard({ profile, onChange }: CardProps) {
           error={fields.gender}
         />
         <Choices
-          legend="I want to meet"
-          hint="Leave this empty to meet everyone."
+          legend={t('I want to meet')}
+          hint={t('Leave this empty to meet everyone.')}
           name="seeks"
           type="checkbox"
           options={genders.map((value) => ({ value, label: plurals[value] }))}
@@ -49,9 +50,9 @@ export function AboutCard({ profile, onChange }: CardProps) {
           error={fields.seeks}
         />
         <TextArea
-          label="About me"
+          label={t('About me')}
           name="bio"
-          hint="What makes you smile?"
+          hint={t('What makes you smile?')}
           defaultValue={profile.bio}
           maxLength={500}
           error={fields.bio}
@@ -66,9 +67,9 @@ export function AboutCard({ profile, onChange }: CardProps) {
           }}
         />
         {error && <Notice kind="problem">{error.message}</Notice>}
-        {saved && <Notice kind="good">Saved.</Notice>}
+        {saved && <Notice kind="good">{t('Saved.')}</Notice>}
         <Button type="submit" busy={busy} className="self-start">
-          {busy ? 'Saving…' : 'Save'}
+          {busy ? t('Saving…') : t('Save')}
         </Button>
       </form>
     </Card>

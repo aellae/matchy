@@ -50,7 +50,7 @@ func hashToken(token string) []byte {
 // Register creates an account and emails a confirmation link. If the email
 // already has an account, the answer is the same and its owner gets an email
 // instead: strangers must not learn who uses a dating site.
-func (a *Accounts) Register(ctx context.Context, form domain.Registration) error {
+func (a *Accounts) Register(ctx context.Context, form domain.Registration, language domain.Language) error {
 	account, err := form.Check(a.Now(), a.Common)
 	if err != nil {
 		return err
@@ -66,12 +66,12 @@ func (a *Accounts) Register(ctx context.Context, form domain.Registration) error
 		if err != nil {
 			return err
 		}
-		a.Mail.AlreadyRegistered(owner)
+		a.Mail.AlreadyRegistered(language, owner)
 		return nil
 	case err != nil:
 		return err
 	}
-	a.Mail.Confirm(account, token)
+	a.Mail.Confirm(language, account, token)
 	return nil
 }
 
@@ -81,7 +81,7 @@ func usernameTaken() error {
 }
 
 // ResendConfirmation emails a new link. It never reveals whether it did.
-func (a *Accounts) ResendConfirmation(ctx context.Context, email string) error {
+func (a *Accounts) ResendConfirmation(ctx context.Context, email string, language domain.Language) error {
 	account, found, err := a.find(ctx, email)
 	if err != nil || !found || account.Confirmed {
 		return err
@@ -90,7 +90,7 @@ func (a *Accounts) ResendConfirmation(ctx context.Context, email string) error {
 	if err := a.Store.ReplaceLink(ctx, account.ID, port.PurposeConfirm, link); err != nil {
 		return err
 	}
-	a.Mail.Confirm(account, token)
+	a.Mail.Confirm(language, account, token)
 	return nil
 }
 
@@ -167,7 +167,7 @@ func (a *Accounts) SignOut(ctx context.Context, token string) error {
 }
 
 // ForgotPassword emails a reset link. It never reveals whether it did.
-func (a *Accounts) ForgotPassword(ctx context.Context, email string) error {
+func (a *Accounts) ForgotPassword(ctx context.Context, email string, language domain.Language) error {
 	account, found, err := a.find(ctx, email)
 	if err != nil || !found {
 		return err
@@ -176,7 +176,7 @@ func (a *Accounts) ForgotPassword(ctx context.Context, email string) error {
 	if err := a.Store.ReplaceLink(ctx, account.ID, port.PurposeReset, link); err != nil {
 		return err
 	}
-	a.Mail.ResetPassword(account, token)
+	a.Mail.ResetPassword(language, account, token)
 	return nil
 }
 
@@ -218,7 +218,7 @@ func (a *Accounts) Rename(ctx context.Context, accountID, first, last string) er
 // AskNewEmail sends a link to a new address, which counts only once the link is
 // used. It needs the password: whoever controls the address can take over the
 // account. As in Register, a taken address isn't revealed.
-func (a *Accounts) AskNewEmail(ctx context.Context, account domain.Account, email, password string) error {
+func (a *Accounts) AskNewEmail(ctx context.Context, account domain.Account, email, password string, language domain.Language) error {
 	email = strings.TrimSpace(email)
 	p := domain.Problems{}
 	if !domain.ValidEmail(email) {
@@ -234,7 +234,7 @@ func (a *Accounts) AskNewEmail(ctx context.Context, account domain.Account, emai
 	}
 	owner, err := a.Store.ByEmail(ctx, email)
 	if err == nil && owner.Confirmed {
-		a.Mail.AlreadyRegistered(owner)
+		a.Mail.AlreadyRegistered(language, owner)
 		return nil
 	}
 	if err != nil && !domain.IsKind(err, domain.KindNotFound) {
@@ -245,12 +245,12 @@ func (a *Accounts) AskNewEmail(ctx context.Context, account domain.Account, emai
 		return err
 	}
 	account.Email = email
-	a.Mail.ConfirmNewEmail(account, token)
+	a.Mail.ConfirmNewEmail(language, account, token)
 	return nil
 }
 
 // ChangeEmail completes the change and tells the old address about it.
-func (a *Accounts) ChangeEmail(ctx context.Context, token string) error {
+func (a *Accounts) ChangeEmail(ctx context.Context, token string, language domain.Language) error {
 	before, err := a.Store.ChangeEmail(ctx, hashToken(token), a.Now())
 	if errors.Is(err, port.ErrEmailTaken) {
 		return domain.NewError(domain.KindConflict, "This address belongs to another account by now.")
@@ -258,6 +258,6 @@ func (a *Accounts) ChangeEmail(ctx context.Context, token string) error {
 	if err != nil {
 		return badLink(err)
 	}
-	a.Mail.EmailChanged(before)
+	a.Mail.EmailChanged(language, before)
 	return nil
 }

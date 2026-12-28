@@ -1,5 +1,6 @@
 import type { Session } from './accounts'
 import { api } from './client'
+import { t } from '../i18n/t'
 
 /** Another site people can sign in with. */
 export type Provider = { id: string; name: string; linked: boolean }
@@ -18,11 +19,11 @@ export const unlink = (id: string) => api<Provider[]>(`/profile/logins/${id}`, {
 
 /** Why someone came back from the other site without success. */
 const problems: Record<string, string> = {
-  refused: 'You didn’t agree on the other site, so nothing happened.',
-  expired: 'That took too long, or started in another browser. Please try again.',
-  known_email: 'You already have an account with this email address. Sign in with your password, then connect the other site in your profile.',
-  unverified: 'The other site hasn’t confirmed your email address yet. Confirm it there first.',
-  taken: 'This account is already connected to somebody on Matchy.',
+  refused: t('You didn’t agree on the other site, so nothing happened.'),
+  expired: t('That took too long, or started in another browser. Please try again.'),
+  known_email: t('You already have an account with this email address. Sign in with your password, then connect the other site in your profile.'),
+  unverified: t('The other site hasn’t confirmed your email address yet. Confirm it there first.'),
+  taken: t('This account is already connected to somebody on Matchy.'),
 }
 export const oauthProblem = (code: string | null) =>
-  code ? (problems[code] ?? 'The other site didn’t answer as expected. Please try again.') : ''
+  code ? (problems[code] ?? t('The other site didn’t answer as expected. Please try again.')) : ''

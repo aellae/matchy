@@ -12,7 +12,9 @@ test('comes back after losing the line, and stops when told to', () => {
   vi.useFakeTimers()
   const sockets: { onopen?: () => void; onclose?: () => void; onmessage?: (e: { data: string }) => void; close: () => void }[] = []
   vi.stubGlobal('WebSocket', class {
+    static CONNECTING = 0
     static OPEN = 1
+    readyState = 0
     close = vi.fn()
     constructor() {
       sockets.push(this)
@@ -26,7 +28,12 @@ test('comes back after losing the line, and stops when told to', () => {
   sockets[0]!.onclose!()
   vi.advanceTimersByTime(600)
   expect(sockets).toHaveLength(2)
+  // Stopped while still connecting: it closes once it can.
   stop()
+  expect(sockets[1]!.close).not.toHaveBeenCalled()
+  sockets[1]!.onopen!()
+  expect(sockets[1]!.close).toHaveBeenCalled()
+  expect(heard).toHaveBeenCalledTimes(2)
   sockets[1]!.onclose!()
   vi.advanceTimersByTime(60_000)
   expect(sockets).toHaveLength(2)

@@ -30,6 +30,7 @@ func (s Profiles) Get(ctx context.Context, accountID string) (domain.Profile, er
 	err := s.Pool.QueryRow(ctx, `
 		SELECT `+accountColumns+`, COALESCE(p.gender, ''), p.bio,
 			p.latitude, p.longitude, p.gps_consent_at IS NOT NULL, p.map_consent_at IS NOT NULL, pl.id, pl.name, pl.region, pl.country,
+			p.min_age, p.max_age, p.max_km,
 			ARRAY(SELECT gender FROM profile_seeks WHERE user_id = u.id ORDER BY gender),
 			ARRAY(SELECT t.name FROM profile_tags pt JOIN tags t ON t.id = pt.tag_id WHERE pt.user_id = u.id ORDER BY t.name),
 			ARRAY(SELECT id::text FROM photos WHERE user_id = u.id ORDER BY position, id),
@@ -38,6 +39,7 @@ func (s Profiles) Get(ctx context.Context, accountID string) (domain.Profile, er
 		WHERE u.id = $1`, accountID).Scan(
 		&a.ID, &a.Username, &a.Email, &a.FirstName, &a.LastName, &a.BirthDate, &a.PasswordHash, &a.Confirmed,
 		&p.Details.Gender, &p.Details.Bio, &lat, &lon, &gps, &p.Mapped, &placeID, &name, &region, &country,
+		&p.Preferences.MinAge, &p.Preferences.MaxAge, &p.Preferences.MaxKm,
 		&p.Details.Seeks, &p.Details.Tags, &p.PhotoIDs, &p.Squishers, &p.Visitors)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return p, errNoAccount
@@ -83,6 +85,13 @@ func saveDetails(ctx context.Context, tx pgx.Tx, accountID string, d domain.Deta
 		}
 	}
 	return nil
+}
+
+// SavePreferences implements port.Profiles.
+func (s Profiles) SavePreferences(ctx context.Context, accountID string, p domain.Preferences) error {
+	_, err := s.Pool.Exec(ctx, `UPDATE profiles SET min_age = $2, max_age = $3, max_km = $4 WHERE user_id = $1`,
+		accountID, p.MinAge, p.MaxAge, p.MaxKm)
+	return err
 }
 
 // SaveLocation implements port.Profiles.

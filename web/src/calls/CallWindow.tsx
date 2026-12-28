@@ -4,11 +4,11 @@ import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
 import stitches from '../mochi/assets/heart-stitched.png'
 import type { Call, CallEngine } from './engine'
+import { t } from '../i18n/t'
 
 const Warning = ({ name }: { name: string }) => (
   <p className="text-rice-dim">
-    A call goes straight from your browser to {name}’s. For that, each of you can see the other’s internet address (IP),
-    which can reveal roughly where you are. Nothing is recorded.
+    {t('A call goes straight from your browser to the one of {name}. For that, each of you can see the other’s internet address (IP), which can reveal roughly where you are. Nothing is recorded.', { name })}
   </p>
 )
 
@@ -18,42 +18,42 @@ export function CallWindow({ call, engine }: { call: Call; engine: CallEngine })
 
   if (phase === 'asking')
     return (
-      <Dialog title={`Call ${name}?`} onClose={() => engine.close()}>
+      <Dialog title={t('Call {name}?', { name })} onClose={() => engine.close()}>
         <Warning name={name} />
         <div className="flex flex-wrap gap-3">
-          <Button onClick={() => void engine.ring(true)}>Video call</Button>
-          <Button onClick={() => void engine.ring(false)}>Audio call</Button>
+          <Button onClick={() => void engine.ring(true)}>{t('Video call')}</Button>
+          <Button onClick={() => void engine.ring(false)}>{t('Audio call')}</Button>
           <Button look="quiet" onClick={() => engine.close()}>
-            Cancel
+            {t('Cancel')}
           </Button>
         </div>
       </Dialog>
     )
   if (phase === 'incoming')
     return (
-      <Dialog title={`${name} is calling`} onClose={() => engine.decline()}>
+      <Dialog title={t('{name} is calling', { name })} onClose={() => engine.decline()}>
         <Avatar username={who.username} photo={who.photo} className="size-28 self-center" />
-        <p>{video ? 'A video call.' : 'An audio call.'}</p>
+        <p>{video ? t('A video call.') : t('An audio call.')}</p>
         <Warning name={name} />
         <div className="flex flex-wrap gap-3">
-          <Button onClick={() => void engine.accept(video)}>{video ? 'Answer with video' : 'Answer'}</Button>
+          <Button onClick={() => void engine.accept(video)}>{video ? t('Answer with video') : t('Answer')}</Button>
           {video && (
             <Button look="quiet" onClick={() => void engine.accept(false)}>
-              Answer without camera
+              {t('Answer without camera')}
             </Button>
           )}
           <Button look="danger" onClick={() => engine.decline()}>
-            Decline
+            {t('Decline')}
           </Button>
         </div>
       </Dialog>
     )
   if (phase === 'over')
     return (
-      <Dialog title={`Call with ${name}`} onClose={() => engine.close()}>
+      <Dialog title={t('Call with {name}', { name })} onClose={() => engine.close()}>
         <p role="status">{call.note}</p>
         <Button className="self-start" onClick={() => engine.close()}>
-          Close
+          {t('Close')}
         </Button>
       </Dialog>
     )
@@ -66,7 +66,7 @@ function Talk({ call, engine }: { call: Call; engine: CallEngine }) {
   const camera = !!mine?.getVideoTracks().length
   return (
     <section
-      aria-label={`Call with ${who.firstName}`}
+      aria-label={t('Call with {name}', { name: who.firstName })}
       className="fixed inset-x-3 bottom-3 z-20 flex max-h-[calc(100dvh-1.5rem)] flex-col gap-3 overflow-y-auto rounded-3xl border-2 border-sakura bg-night-high p-4 sm:left-auto sm:w-96"
     >
       <div className="flex items-center gap-3">
@@ -74,28 +74,28 @@ function Talk({ call, engine }: { call: Call; engine: CallEngine }) {
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-xl">{who.firstName}</h2>
           <p role="status" className="text-sm text-rice-dim">
-            {{ ringing: 'Ringing…', joining: 'Connecting…', talking: 'You are talking' }[phase as 'ringing' | 'joining' | 'talking']}
+            {{ ringing: t('Ringing…'), joining: t('Connecting…'), talking: t('You are talking') }[phase as 'ringing' | 'joining' | 'talking']}
           </p>
         </div>
         {call.since ? <Clock since={call.since} /> : <img src={stitches} alt="" className="size-9 shrink-0" />}
       </div>
       {/* You on the left, the other on the right, as everywhere. */}
       <div className={call.video ? 'grid grid-cols-[1fr_2fr] items-end gap-3' : 'hidden'}>
-        {camera ? <Video stream={mine} label="You" muted hidden={hidden} /> : <span />}
+        {camera ? <Video stream={mine} label={t('You')} muted hidden={hidden} /> : <span />}
         <Video stream={theirs} label={who.firstName} />
       </div>
       {!call.video && theirs && <Sound stream={theirs} />}
       <div className="flex flex-wrap gap-2">
         <Button look="quiet" size="small" aria-pressed={muted} onClick={() => engine.mute()}>
-          {muted ? 'Turn microphone on' : 'Turn microphone off'}
+          {muted ? t('Turn microphone on') : t('Turn microphone off')}
         </Button>
         {camera && (
           <Button look="quiet" size="small" aria-pressed={hidden} onClick={() => engine.hide()}>
-            {hidden ? 'Turn camera on' : 'Turn camera off'}
+            {hidden ? t('Turn camera on') : t('Turn camera off')}
           </Button>
         )}
         <Button look="danger" size="small" onClick={() => engine.hangUp()}>
-          Hang up
+          {t('Hang up')}
         </Button>
       </div>
     </section>

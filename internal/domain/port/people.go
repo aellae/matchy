@@ -70,13 +70,16 @@ const (
 	EventChanged EventKind = "changed"
 	// EventMessage carries a message of the chat with Username.
 	EventMessage EventKind = "message"
-	// EventCall carries a step of a call. It is the one event that isn't stored:
-	// a call that nobody hears is over.
+	// EventCall carries a step of a call. It isn't stored: a call that nobody
+	// hears is over.
 	EventCall EventKind = "call"
+	// EventTyping says that Username is writing a message. It isn't stored either.
+	EventTyping EventKind = "typing"
 )
 
-// Event is news for the open pages of one person. Everything in it is already
-// stored: whoever misses it finds it by loading the page.
+// Event is news for the open pages of one person. Except for calls and typing,
+// everything in it is already stored: whoever misses it finds it by loading the
+// page.
 type Event struct {
 	Kind         EventKind
 	Username     string

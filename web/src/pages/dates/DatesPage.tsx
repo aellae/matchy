@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { getChats } from '../../api/chat'
 import { answerDate, getDates, moveDate, proposeDate, type DateStatus, type Plan } from '../../api/dates'
+import { isPassing } from '../../api/live'
 import { Avatar } from '../../components/Avatar'
 import { Button, ButtonLink } from '../../components/Button'
 import { Dialog } from '../../components/Dialog'
@@ -15,6 +16,7 @@ import stitches from '../../mochi/assets/heart-stitched.png'
 import { Loading, Mochi } from '../../mochi/Mochi'
 import { DateForm } from './DateForm'
 import { myZone, there, zoneName } from './time'
+import { rich, t } from '../../i18n/t'
 
 const isOpen = ({ status }: Plan) => status === 'proposed' || status === 'accepted'
 
@@ -27,7 +29,7 @@ export function DatesPage() {
   const [query, setQuery] = useSearchParams()
   const [changing, setChanging] = useState<Plan | null>(null)
   useLiveEvents((event) => {
-    if (event.kind !== 'message' && event.kind !== 'call') reload()
+    if (event.kind !== 'message' && !isPassing(event)) reload()
   })
 
   if (error) return <Retry error={error} onRetry={reload} />
@@ -43,14 +45,14 @@ export function DatesPage() {
   return (
     <div className="flex w-full max-w-2xl flex-1 flex-col gap-6 self-center">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-4xl">Dates</h1>
-        {matches.length > 0 && <Button onClick={() => setQuery({ with: '' })}>Plan a date</Button>}
+        <h1 className="text-4xl">{t('Dates')}</h1>
+        {matches.length > 0 && <Button onClick={() => setQuery({ with: '' })}>{t('Plan a date')}</Button>}
       </div>
       {plans.length === 0 && (
         <div className="flex flex-col items-center gap-4 text-center">
           <Mochi who="them" pose="curious" className="size-32" />
-          <p>{matches.length > 0 ? 'Nothing planned yet. Ask somebody out!' : 'You can plan a date with your matches. There are none yet.'}</p>
-          {matches.length === 0 && <ButtonLink to="/browse">Meet people</ButtonLink>}
+          <p>{matches.length > 0 ? t('Nothing planned yet. Ask somebody out!') : t('You can plan a date with your matches. There are none yet.')}</p>
+          {matches.length === 0 && <ButtonLink to="/browse">{t('Meet people')}</ButtonLink>}
         </div>
       )}
       <ul className="flex flex-col gap-4">
@@ -67,7 +69,7 @@ export function DatesPage() {
       </ul>
       {past.length > 0 && (
         <section className="flex flex-col gap-4">
-          <h2 className="text-2xl">In the last month</h2>
+          <h2 className="text-2xl">{t('In the last month')}</h2>
           <ul className="flex flex-col gap-2">
             {past.map((plan) => (
               <li key={plan.id} className="rounded-2xl bg-night-raised p-4">
@@ -79,7 +81,7 @@ export function DatesPage() {
         </section>
       )}
       {changing ? (
-        <Dialog title={`Change the date with ${changing.firstName}`} onClose={close}>
+        <Dialog title={t('Change the date with {name}', { name: changing.firstName })} onClose={close}>
           <DateForm
             who={[]}
             plan={changing}
@@ -94,7 +96,7 @@ export function DatesPage() {
       ) : (
         asked !== null &&
         matches.length > 0 && (
-          <Dialog title="Plan a date" onClose={close}>
+          <Dialog title={t('Plan a date')} onClose={close}>
             <DateForm
               who={matches}
               first={asked}
@@ -115,13 +117,13 @@ export function DatesPage() {
 function describe({ status, mine, firstName }: Plan) {
   switch (status) {
     case 'accepted':
-      return 'It’s a date!'
+      return t('It’s a date!')
     case 'declined':
-      return mine ? `${firstName} said no.` : 'You said no.'
+      return mine ? t('{name} said no.', { name: firstName }) : t('You said no.')
     case 'cancelled':
-      return 'Cancelled.'
+      return t('Cancelled.')
     case 'proposed':
-      return mine ? `Waiting for ${firstName} to answer.` : `${firstName} is asking you out.`
+      return mine ? t('Waiting for {name} to answer.', { name: firstName }) : t('{name} is asking you out.', { name: firstName })
   }
 }
 
@@ -139,7 +141,7 @@ function Entry({ plan, matched, onChange, onDone }: EntryProps) {
   const here = myZone()
   return (
     <article
-      aria-label={`Date with ${firstName}`}
+      aria-label={t('Date with {name}', { name: firstName })}
       className={`flex flex-col gap-4 rounded-3xl bg-night-raised p-5 ${status === 'accepted' ? 'border-2 border-matcha' : ''}`}
     >
       <div className="flex items-center gap-4">
@@ -147,14 +149,14 @@ function Entry({ plan, matched, onChange, onDone }: EntryProps) {
         <div className="min-w-0 flex-1">
           <h2 className="text-xl break-words">{plan.place}</h2>
           <p>
-            with <TextLink to={`/people/${plan.username}`}>{firstName}</TextLink>
+            {rich('with {name}', { name: <TextLink to={`/people/${plan.username}`}>{firstName}</TextLink> })}
           </p>
         </div>
         {status === 'accepted' && <img src={stitches} alt="" className="size-10 shrink-0" />}
       </div>
       <p className={isOpen(plan) ? '' : 'line-through'}>
         <time dateTime={startsAt}>{there(startsAt, zone)}</time>
-        {zone !== here && <span className="block text-sm text-rice-dim">{zoneName(zone)} time. For you: {there(startsAt, here)}</span>}
+        {zone !== here && <span className="block text-sm text-rice-dim">{t('{zone} time. For you: {when}', { zone: zoneName(zone), when: there(startsAt, here) })}</span>}
       </p>
       <p className="font-bold">{describe(plan)}</p>
       {problem && <Notice kind="problem">{problem}</Notice>}
@@ -163,19 +165,19 @@ function Entry({ plan, matched, onChange, onDone }: EntryProps) {
           {status === 'proposed' && !mine && (
             <>
               <Button size="small" busy={busy} onClick={() => answer('accepted')}>
-                Yes, let’s go
+                {t('Yes, let’s go')}
               </Button>
               <Button look="danger" size="small" busy={busy} onClick={() => answer('declined')}>
-                No, thanks
+                {t('No, thanks')}
               </Button>
             </>
           )}
           <Button look="quiet" size="small" busy={busy} onClick={onChange}>
-            {mine || status === 'accepted' ? 'Change' : 'Suggest another time or place'}
+            {mine || status === 'accepted' ? t('Change') : t('Suggest another time or place')}
           </Button>
           {(mine || status === 'accepted') && (
             <Button look="danger" size="small" busy={busy} onClick={() => answer('cancelled')}>
-              Cancel the date
+              {t('Cancel the date')}
             </Button>
           )}
         </div>

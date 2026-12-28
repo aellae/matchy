@@ -11,7 +11,11 @@ import { useAction } from '../../forms/useAction'
 import { useCall } from '../../calls/call'
 import { useLive, useLiveEvents } from '../../live/live'
 import stitches from '../../mochi/assets/heart-stitched.png'
+import { Mochi } from '../../mochi/Mochi'
+import { Ideas } from './Ideas'
 import { merge } from './merge'
+import { useTyping } from './useTyping'
+import { t } from '../../i18n/t'
 
 const maxLength = 2000
 
@@ -25,6 +29,8 @@ export function Thread({ chat }: { chat: Chat }) {
   const loading = useAction()
   const { setUnread } = useLive()
   const call = useCall()
+  const { theyType, typed, sent } = useTyping(username)
+  const input = useRef<HTMLTextAreaElement>(null)
   const box = useRef<HTMLDivElement>(null)
   /** Whether to follow new messages: not while reading old ones. */
   const follow = useRef(true)
@@ -42,7 +48,7 @@ export function Thread({ chat }: { chat: Chat }) {
           })
         },
         (reason: unknown) => {
-          if (!signal?.aborted) setLost(reason instanceof ApiError ? reason.message : 'Something went wrong. Please try again.')
+          if (!signal?.aborted) setLost(reason instanceof ApiError ? reason.message : t('Something went wrong. Please try again.'))
         },
       )
     },
@@ -94,19 +100,20 @@ export function Thread({ chat }: { chat: Chat }) {
   const send = () => {
     if (!text.trim()) return
     void sending.run(async () => {
-      const sent = await say(username, text)
+      const message = await say(username, text)
+      sent()
       follow.current = true
       // Keeps what was typed while this one was on its way.
       setText((now) => (now === text ? '' : now))
-      setMessages((known) => merge(known ?? [], [sent]))
+      setMessages((known) => merge(known ?? [], [message]))
     })
   }
 
   return (
-    <section aria-label={`Chat with ${firstName}`} className="flex min-w-0 flex-col gap-4">
+    <section aria-label={t('Chat with {name}', { name: firstName })} className="flex min-w-0 flex-col gap-4">
       <div className="flex items-center gap-3">
         <span className="md:hidden">
-          <TextLink to="/chat">Back</TextLink>
+          <TextLink to="/chat">{t('Back')}</TextLink>
         </span>
         <Avatar username={username} photo={chat.photo} className="size-12 shrink-0" />
         <h2 className="min-w-0 flex-1 truncate text-2xl">
@@ -115,37 +122,37 @@ export function Thread({ chat }: { chat: Chat }) {
         <img src={stitches} alt="" className="size-10 shrink-0" />
       </div>
       <div className="flex flex-wrap gap-3">
-        <Button look="quiet" size="small" aria-label={`Call ${firstName}`} onClick={() => call(chat)}>
-          Call
+        <Button look="quiet" size="small" aria-label={t('Call {name}', { name: firstName })} onClick={() => call(chat)}>
+          {t('Call')}
         </Button>
         <ButtonLink to={`/dates?with=${username}`} look="quiet" size="small">
-          Plan a date
+          {t('Plan a date')}
         </ButtonLink>
       </div>
       <div
         ref={box}
         role="log"
-        aria-label="Messages"
+        aria-label={t('Messages')}
         tabIndex={0}
         onScroll={({ currentTarget: at }) => {
           follow.current = at.scrollHeight - at.scrollTop - at.clientHeight < 80
         }}
-        className="flex h-[55dvh] min-h-64 flex-col gap-3 overflow-y-auto rounded-3xl bg-night-raised p-4"
+        className={`flex ${messages?.length === 0 ? 'min-h-32' : 'h-[55dvh] min-h-64'} flex-col gap-3 overflow-y-auto rounded-3xl bg-night-raised p-4`}
       >
         {more && (
           <Button look="quiet" size="small" className="self-center" busy={loading.busy} onClick={() => void earlier()}>
-            Earlier messages
+            {t('Earlier messages')}
           </Button>
         )}
         {messages?.length === 0 && (
-          <p className="m-auto text-center text-rice-dim">You are a match since {when(chat.since)}. Say hello!</p>
+          <p className="m-auto text-center text-rice-dim">{t('You are a match since {when}. Say hello!', { when: when(chat.since) })}</p>
         )}
         {messages?.map((message) => (
           <div key={message.id} className={`flex max-w-[85%] flex-col gap-1 ${message.mine ? 'items-end self-end' : 'self-start'}`}>
             <p
               className={`blob px-4 py-2.5 break-words whitespace-pre-wrap text-night [overflow-wrap:anywhere] ${message.mine ? 'bg-matcha' : 'bg-sakura'}`}
             >
-              <span className="sr-only">{message.mine ? 'You: ' : `${firstName}: `}</span>
+              <span className="sr-only">{message.mine ? t('You:') : `${firstName}:`}{' '}</span>
               {message.text}
             </p>
             <time dateTime={message.at} className="px-2 text-xs text-rice-dim">
@@ -154,6 +161,27 @@ export function Thread({ chat }: { chat: Chat }) {
           </div>
         ))}
       </div>
+      {/* Always there, so that nothing jumps when they start writing. */}
+      <p role="status" className="-my-2 flex h-8 items-end gap-2 text-sm text-rice-dim">
+        {theyType && (
+          <>
+            <span className="bounce grid shrink-0 *:col-start-1 *:row-start-1">
+              <Mochi who="them" pose="squeeze" className="size-8" />
+              <Mochi who="them" pose="flat" className="size-8" />
+            </span>
+            <span className="truncate">{t('{name} is typing…', { name: firstName })}</span>
+          </>
+        )}
+      </p>
+      {messages?.length === 0 && (
+        <Ideas
+          username={username}
+          onChoose={(idea) => {
+            setText(idea)
+            input.current?.focus()
+          }}
+        />
+      )}
       {(lost || loading.problem || sending.problem) && (
         <Notice kind="problem">{sending.problem || lost || loading.problem}</Notice>
       )}
@@ -165,12 +193,16 @@ export function Thread({ chat }: { chat: Chat }) {
         className="flex items-end gap-3"
       >
         <textarea
-          aria-label="Message"
+          ref={input}
+          aria-label={t('Message')}
           value={text}
           rows={2}
           maxLength={maxLength}
-          placeholder={`Write to ${firstName}`}
-          onChange={(event) => setText(event.target.value)}
+          placeholder={t('Write to {name}', { name: firstName })}
+          onChange={(event) => {
+            setText(event.target.value)
+            if (event.target.value.trim()) typed()
+          }}
           onKeyDown={(event) => {
             // Shift and Enter make a new line. Enter also confirms a word while
             // composing Japanese or Chinese, and then it doesn't send.
@@ -181,7 +213,7 @@ export function Thread({ chat }: { chat: Chat }) {
           className="min-w-0 flex-1 resize-none rounded-2xl border-2 border-rice-dim bg-night-raised px-4 py-3 text-base placeholder:text-rice-dim"
         />
         <Button type="submit" busy={sending.busy}>
-          Send
+          {t('Send')}
         </Button>
       </form>
     </section>

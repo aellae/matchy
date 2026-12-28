@@ -66,15 +66,16 @@ type Accounts interface {
 }
 
 // Mailer sends the account emails. It returns at once and delivers in the
-// background, so that the time taken reveals nothing.
+// background, so that the time taken reveals nothing. The language is that of
+// whoever asked, who is nearly always the reader.
 type Mailer interface {
-	Confirm(to domain.Account, token string)
-	AlreadyRegistered(to domain.Account)
-	ResetPassword(to domain.Account, token string)
+	Confirm(language domain.Language, to domain.Account, token string)
+	AlreadyRegistered(language domain.Language, to domain.Account)
+	ResetPassword(language domain.Language, to domain.Account, token string)
 	// ConfirmNewEmail goes to the new address in to.Email.
-	ConfirmNewEmail(to domain.Account, token string)
+	ConfirmNewEmail(language domain.Language, to domain.Account, token string)
 	// EmailChanged goes to the old address in to.Email.
-	EmailChanged(to domain.Account)
+	EmailChanged(language domain.Language, to domain.Account)
 }
 
 // Passwords hashes passwords.

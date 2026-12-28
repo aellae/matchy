@@ -8,7 +8,7 @@ A dating website where two mochi meet, squish together and become a heart. Peopl
 
 This is the 42 school project **Web Matcha**, based on version 6.2 of the subject ([en.subject.pdf](en.subject.pdf)). It covers the whole mandatory part and all five bonuses.
 
-> **Status:** the whole mandatory part and the five bonuses work and are tested: all 15 steps of the [roadmap](#roadmap). Two things still have to be tried for real: signing in with 42 and Google, which needs keys, and calls between different networks, which need a relay.
+> **Status:** the whole mandatory part and the five bonuses work and are tested: all 15 steps of the [roadmap](#roadmap), and four extras. Two things still have to be tried for real: signing in with 42 and Google, which needs keys, and calls between different networks, which need a relay.
 
 ## Contents
 
@@ -47,6 +47,15 @@ In Matchy a "like" is called a **squish**, because the subject asks for a better
 | Map | Interactive map of users, for those who choose to appear on it |
 | Video and audio calls | Direct browser-to-browser calls between matches |
 | Dates | Propose a time and place to a match, who can accept, decline or suggest a change |
+
+### Extras
+
+| Extra | What it adds |
+| --- | --- |
+| Ideas to break the ice | First lines for a new chat, about tags both people have. Choosing one writes it in the input, ready to change |
+| Typing | A small mochi bounces while the other person is writing |
+| Saved preferences | Ages and distance in the profile, where the suggestions start from. The filters on the page still win |
+| Italian | Interface, error messages and emails, chosen by the browser or in the footer |
 
 The subject only grades bonuses if the mandatory part is perfect, so they are built last.
 
@@ -151,7 +160,7 @@ internal/adapter/
   postgres/           all SQL
   mailer/, photos/    email, picture processing and storage
   oauth/              sign-in with 42 and Google (bonus)
-internal/platform/    configuration, logging, password hashing
+internal/platform/    configuration, logging, password hashing, translations of messages
 migrations/           numbered SQL files
 art/frames/           the painted animation, one transparent picture per frame
 art/export/           cuts the client's pictures out of those frames
@@ -160,6 +169,7 @@ web/src/
   components/         shared interface parts
   mochi/              mascots, heart and match animation
   api/                HTTP and WebSocket clients, response types
+  i18n/               English and Italian texts
 e2e/                  browser tests
 ```
 
@@ -168,7 +178,7 @@ e2e/                  browser tests
 | Table | Holds |
 | --- | --- |
 | `users`, `sessions`, `email_tokens` | Accounts, sign-ins, confirmation and reset links |
-| `profiles`, `profile_seeks` | Public details, location, and the genders each person wants to meet |
+| `profiles`, `profile_seeks` | Public details, location, the genders each person wants to meet, and private preferences for suggestions |
 | `tags`, `profile_tags`, `photos` | Shared tags and pictures |
 | `visits`, `squishes`, `blocks`, `reports`, `mutes` | What people do on each other's profiles. A mute is left by taking back a squish |
 | `messages`, `notifications` | Chat and alerts, with their read state |
@@ -207,6 +217,8 @@ fame        = fame rating / 100
 The database decides who you can see: the first two rules are one hand-written query. Scores, filters and order are plain functions in [matching.go](internal/domain/matching.go), so each formula exists once and has tests.
 
 Distances go from your position to the middle of the other person's area, which is public anyway. Measuring to their exact position would let someone search from many places and work out where they live.
+
+Saved preferences for age and distance only fill in the filters of the suggestions. They work in one direction: they narrow your list, and hide you from nobody.
 
 ### Fame rating
 
@@ -287,6 +299,13 @@ A box is ticked only when the feature works and is tested.
 - [x] **13. Map**
 - [x] **14. Video and audio calls**
 - [x] **15. Dates**
+
+### Extras
+
+- [x] **16. Typing in chat**
+- [x] **17. Saved preferences**
+- [x] **18. Italian**
+- [x] **19. Ideas to break the ice**
 
 ## Credits
 

@@ -21,5 +21,7 @@ export const getMessages = (username: string, before?: number, signal?: AbortSig
   api<{ messages: Message[]; more: boolean }>(`${at(username)}${before ? `?before=${before}` : ''}`, { signal })
 export const say = (username: string, text: string) =>
   api<Message>(at(username), { method: 'POST', body: { text } })
+/** Says that you are writing. Nothing is lost if it doesn't arrive. */
+export const tellTyping = (username: string) => api<void>(`${at(username)}/typing`, { method: 'POST' })
 export const markChatRead = (username: string, upTo: number) =>
   api<Unread>(`${at(username)}/read`, { method: 'POST', body: { upTo } })

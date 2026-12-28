@@ -20,6 +20,7 @@ var ErrOtherPhotos = errors.New("other photos")
 type Profiles interface {
 	Get(ctx context.Context, accountID string) (domain.Profile, error)
 	SaveDetails(ctx context.Context, accountID string, details domain.Details) error
+	SavePreferences(ctx context.Context, accountID string, preferences domain.Preferences) error
 	// SaveLocation stores a location. consent is nil unless it came from GPS.
 	SaveLocation(ctx context.Context, accountID string, location domain.Location, consent *time.Time) error
 	// RemoveLocation also takes the person off the map.

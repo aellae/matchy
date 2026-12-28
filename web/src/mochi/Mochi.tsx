@@ -1,3 +1,4 @@
+import { t } from '../i18n/t'
 const files = import.meta.glob<string>('./assets/*-*.png', { eager: true, import: 'default' })
 
 export const poses = ['calm', 'curious', 'squeeze', 'flat', 'peek', 'hop', 'wonder', 'starry'] as const
@@ -23,7 +24,7 @@ export function Portrait({ name, className = 'size-24' }: { name: PortraitName; 
 }
 
 /** A mochi bouncing in place, with words for people who can't see it. */
-export function Loading({ label = 'Loading…' }: { label?: string }) {
+export function Loading({ label = t('Loading…') }: { label?: string }) {
   return (
     <div role="status" className="flex flex-col items-center gap-2 text-rice-dim">
       <div className="bounce grid *:col-start-1 *:row-start-1">

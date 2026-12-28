@@ -12,16 +12,18 @@ import { TextLink } from '../../components/TextLink'
 import { when } from '../../components/when'
 import { useAction } from '../../forms/useAction'
 import { useLoad } from '../../forms/useLoad'
+import { language } from '../../i18n/language'
 import { useLiveEvents } from '../../live/live'
 import { Loading, Mochi } from '../../mochi/Mochi'
 import { Story } from '../../mochi/Story'
 import { useSession } from '../../session/session'
 import { Incomplete } from './Incomplete'
 import { distance } from './PersonCard'
+import { rich, t } from '../../i18n/t'
 
-const genderNames = { woman: 'Woman', man: 'Man', 'non-binary': 'Non-binary' }
-const seekNames = { woman: 'women', man: 'men', 'non-binary': 'non-binary people' }
-const list = new Intl.ListFormat('en', { type: 'conjunction' })
+const genderNames = { woman: t('Woman'), man: t('Man'), 'non-binary': t('Non-binary') }
+const seekNames = { woman: t('women'), man: t('men'), 'non-binary': t('non-binary people') }
+const list = new Intl.ListFormat(language, { type: 'conjunction' })
 
 const isMatch = (person: Stranger) => person.squished && person.squishedYou
 
@@ -36,8 +38,8 @@ export function PersonPage() {
 const Yourself = () => (
   <div className="flex flex-col items-center gap-4 text-center">
     <Mochi who="you" pose="wonder" className="size-40" />
-    <h1 className="text-4xl">That’s you!</h1>
-    <ButtonLink to="/profile">My profile</ButtonLink>
+    <h1 className="text-4xl">{t('That’s you!')}</h1>
+    <ButtonLink to="/profile">{t('My profile')}</ButtonLink>
   </div>
 )
 
@@ -63,9 +65,9 @@ function Person({ username }: { username: string }) {
 const Gone = () => (
   <div className="flex flex-col items-center gap-4 text-center">
     <Mochi who="them" pose="peek" className="size-40" />
-    <h1 className="text-4xl">We can’t find this person</h1>
-    <p className="text-lg text-rice-dim">They may have left, or the address has a typo.</p>
-    <TextLink to="/browse">Meet other people</TextLink>
+    <h1 className="text-4xl">{t('We can’t find this person')}</h1>
+    <p className="text-lg text-rice-dim">{t('They may have left, or the address has a typo.')}</p>
+    <TextLink to="/browse">{t('Meet other people')}</TextLink>
   </div>
 )
 
@@ -123,46 +125,46 @@ function Shown({ first, hasPicture }: { first: Stranger; hasPicture: boolean }) 
           {(person.squished || person.squishedYou) && (
             <p className="rounded-2xl border-2 border-sakura px-4 py-3 font-bold">
               {match
-                ? 'You are a match.'
+                ? t('You are a match.')
                 : person.squishedYou
-                  ? `${firstName} squished you. Squish back, and it’s a match.`
-                  : `You squished ${firstName}.`}
+                  ? t('{name} squished you. Squish back, and it’s a match.', { name: firstName })
+                  : t('You squished {name}.', { name: firstName })}
             </p>
           )}
           {problem && <Notice kind="problem">{problem}</Notice>}
           <div className="flex flex-wrap gap-3">
             {!person.squished && (
               <Button look="squish" busy={busy} disabled={!hasPicture} onClick={() => act(squish)}>
-                {person.squishedYou ? 'Squish back' : 'Squish'}
+                {person.squishedYou ? t('Squish back') : t('Squish')}
               </Button>
             )}
             {person.squished && !match && (
               <Button look="quiet" busy={busy} onClick={() => act(unsquish)}>
-                Take my squish back
+                {t('Take my squish back')}
               </Button>
             )}
-            {match && <ButtonLink to={`/chat/${username}`}>Chat</ButtonLink>}
+            {match && <ButtonLink to={`/chat/${username}`}>{t('Chat')}</ButtonLink>}
             {match && (
               <Button look="danger" busy={busy} onClick={() => setAsking('end')}>
-                End the match
+                {t('End the match')}
               </Button>
             )}
           </div>
           {!hasPicture && !person.squished && (
             <p>
-              To squish someone, <TextLink to="/profile">add a profile picture</TextLink> first.
+              {rich('To squish someone, {link} first.', { link: <TextLink to="/profile">{t('add a profile picture')}</TextLink> })}
             </p>
           )}
           <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 [&_dd]:min-w-0 [&_dd]:font-bold [&_dd]:break-words [&_dt]:text-rice-dim">
-            <dt>Fame</dt>
-            <dd>{person.fame} of 100</dd>
-            <dt>Gender</dt>
+            <dt>{t('Fame')}</dt>
+            <dd>{t('{n} of 100', { n: person.fame })}</dd>
+            <dt>{t('Gender')}</dt>
             <dd>{genderNames[person.gender]}</dd>
-            <dt>Wants to meet</dt>
-            <dd>{person.seeks.length ? list.format(person.seeks.map((gender) => seekNames[gender])) : 'everyone'}</dd>
+            <dt>{t('Wants to meet')}</dt>
+            <dd>{person.seeks.length ? list.format(person.seeks.map((gender) => seekNames[gender])) : t('everyone')}</dd>
             {person.place && (
               <>
-                <dt>Lives near</dt>
+                <dt>{t('Lives near')}</dt>
                 <dd>
                   {person.place}
                   {person.km !== null && <span className="block font-normal text-rice-dim">{distance(person.km)}</span>}
@@ -173,9 +175,9 @@ function Shown({ first, hasPicture }: { first: Stranger; hasPicture: boolean }) 
         </div>
       </div>
       <Card>
-        <h2 className="text-2xl">About {firstName}</h2>
+        <h2 className="text-2xl">{t('About {name}', { name: firstName })}</h2>
         <p className="break-words whitespace-pre-wrap">{person.bio}</p>
-        <ul aria-label="Interests" className="flex flex-wrap gap-2">
+        <ul aria-label={t('Interests')} className="flex flex-wrap gap-2">
           {person.tags.map((tag) => {
             const common = person.common.includes(tag)
             return (
@@ -184,7 +186,7 @@ function Shown({ first, hasPicture }: { first: Stranger; hasPicture: boolean }) 
                 className={`blob px-3 py-1.5 font-bold break-all ${common ? 'bg-matcha text-night' : 'border-2 border-rice-dim'}`}
               >
                 #{tag}
-                {common && <span className="font-normal"> · you too</span>}
+                {common && <span className="font-normal"> · {t('you too')}</span>}
               </li>
             )
           })}
@@ -192,21 +194,21 @@ function Shown({ first, hasPicture }: { first: Stranger; hasPicture: boolean }) 
       </Card>
       <div className="flex flex-wrap items-center gap-3">
         <Button look="danger" size="small" busy={busy} onClick={() => setAsking('block')}>
-          Block
+          {t('Block')}
         </Button>
         {person.reported ? (
-          <p className="text-rice-dim">You reported this account as fake.</p>
+          <p className="text-rice-dim">{t('You reported this account as fake.')}</p>
         ) : (
           <Button look="danger" size="small" busy={busy} onClick={() => setAsking('report')}>
-            Report as fake
+            {t('Report as fake')}
           </Button>
         )}
       </div>
 
       {asking === 'block' && (
         <Question
-          title={`Block ${firstName}?`}
-          yes="Block"
+          title={t('Block {name}?', { name: firstName })}
+          yes={t('Block')}
           onNo={() => setAsking(null)}
           onYes={() =>
             void run(async () => {
@@ -216,32 +218,31 @@ function Shown({ first, hasPicture }: { first: Stranger; hasPicture: boolean }) 
             })
           }
         >
-          You won’t find each other any more, and squishes and chat end. We don’t tell them. You can undo it in your
-          profile.
+          {t('You won’t find each other any more, and squishes and chat end. We don’t tell them. You can undo it in your profile.')}
         </Question>
       )}
       {asking === 'report' && (
-        <Question title="Report a fake account?" yes="Report" onNo={() => setAsking(null)} onYes={() => act(report)}>
-          Use this if you think {firstName} isn’t who they say. We don’t tell them. To stop seeing them, block them too.
+        <Question title={t('Report a fake account?')} yes={t('Report')} onNo={() => setAsking(null)} onYes={() => act(report)}>
+          {t('Use this if you think {name} isn’t who they say. We don’t tell them. To stop seeing them, block them too.', { name: firstName })}
         </Question>
       )}
       {asking === 'end' && (
-        <Question title="End the match?" yes="End the match" onNo={() => setAsking(null)} onYes={() => act(unsquish)}>
-          The chat closes, and {firstName} will be told that the match ended.
+        <Question title={t('End the match?')} yes={t('End the match')} onNo={() => setAsking(null)} onYes={() => act(unsquish)}>
+          {t('The chat closes, and {name} will be told that the match ended.', { name: firstName })}
         </Question>
       )}
       {scene && !asking && (
-        <Dialog title={scene === 'match' ? 'It’s a match!' : 'The match ended'} onClose={() => setScene(null)}>
+        <Dialog title={scene === 'match' ? t('It’s a match!') : t('The match ended')} onClose={() => setScene(null)}>
           <Story direction={scene === 'match' ? 'forwards' : 'backwards'} />
           <p>
             {scene === 'match'
-              ? `You and ${firstName} squished each other.`
-              : `You and ${firstName} are two separate mochi again.`}
+              ? t('You and {name} squished each other.', { name: firstName })
+              : t('You and {name} are two separate mochi again.', { name: firstName })}
           </p>
           <div className="flex flex-wrap gap-3">
-            {scene === 'match' && <ButtonLink to={`/chat/${username}`}>Say hello</ButtonLink>}
+            {scene === 'match' && <ButtonLink to={`/chat/${username}`}>{t('Say hello')}</ButtonLink>}
             <Button look="quiet" onClick={() => setScene(null)}>
-              Continue
+              {t('Continue')}
             </Button>
           </div>
         </Dialog>
@@ -254,10 +255,10 @@ const Presence = ({ person }: { person: Stranger }) => (
   <p className="flex items-center gap-2">
     {person.online && <span aria-hidden="true" className="size-3 rounded-full bg-matcha-line" />}
     {person.online
-      ? 'Online now'
+      ? t('Online now')
       : person.lastSeen
-        ? `Last here ${when(person.lastSeen)}`
-        : 'Not here since joining'}
+        ? t('Last here {when}', { when: when(person.lastSeen) })
+        : t('Not here since joining')}
   </p>
 )
 
@@ -269,7 +270,7 @@ function Pictures({ person }: { person: Stranger }) {
     <div className="flex flex-col gap-3">
       <img
         src={photoUrl(photos[chosen]!)}
-        alt={`Picture ${chosen + 1} of ${firstName}`}
+        alt={t('Picture {n} of {name}', { n: chosen + 1, name: firstName })}
         className="blob aspect-square w-full bg-night-raised object-contain"
       />
       {photos.length > 1 && (
@@ -278,7 +279,7 @@ function Pictures({ person }: { person: Stranger }) {
             <li key={id}>
               <button
                 type="button"
-                aria-label={`Show picture ${index + 1}`}
+                aria-label={t('Show picture {n}', { n: index + 1 })}
                 aria-pressed={index === chosen}
                 onClick={() => setChosen(index)}
                 className="blob w-full cursor-pointer overflow-hidden border-3 border-transparent aria-pressed:border-sakura"
@@ -303,7 +304,7 @@ const Question = ({ title, yes, onYes, onNo, children }: QuestionProps) => (
         {yes}
       </Button>
       <Button look="quiet" onClick={onNo}>
-        Cancel
+        {t('Cancel')}
       </Button>
     </div>
   </Dialog>

@@ -1,7 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { ApiError } from '../api/client'
+import { t } from '../i18n/t'
 
-const unexpected = new ApiError(0, 'unexpected', 'Something went wrong. Please try again.')
+const unexpected = new ApiError(0, 'unexpected', t('Something went wrong. Please try again.'))
 
 /**
  * Runs an action when a form is sent. While it runs the form is busy; if it

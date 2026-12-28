@@ -5,6 +5,7 @@ import { Field } from '../../components/Field'
 import { Notice } from '../../components/Notice'
 import { useForm } from '../../forms/useForm'
 import { clock, myZone, zoneName, zones } from './time'
+import { t } from '../../i18n/t'
 
 type Props = {
   who: { username: string; firstName: string }[]
@@ -27,7 +28,7 @@ export function DateForm({ who, first, plan, onSend, onClose }: Props) {
     <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-5">
       {error && Object.keys(error.fields).length === 0 && <Notice kind="problem">{error.message}</Notice>}
       {!plan && (
-        <Select label="With" name="who" defaultValue={first}>
+        <Select label={t('With')} name="who" defaultValue={first}>
           {who.map(({ username, firstName }) => (
             <option key={username} value={username}>
               {firstName} ({username})
@@ -36,16 +37,16 @@ export function DateForm({ who, first, plan, onSend, onClose }: Props) {
         </Select>
       )}
       <Field
-        label="Place"
+        label={t('Place')}
         name="place"
-        hint="Somewhere public is best for a first date."
+        hint={t('Somewhere public is best for a first date.')}
         required
         maxLength={120}
         defaultValue={plan?.place}
         error={fields.place}
       />
       <Field
-        label="Day and time"
+        label={t('Day and time')}
         name="at"
         type="datetime-local"
         required
@@ -53,20 +54,20 @@ export function DateForm({ who, first, plan, onSend, onClose }: Props) {
         defaultValue={plan && clock(plan.startsAt, plan.zone)}
         error={fields.at}
       />
-      <Select label="Time zone of the place" name="zone" defaultValue={zone} error={fields.zone}>
+      <Select label={t('Time zone of the place')} name="zone" defaultValue={zone} error={fields.zone}>
         {zones(zone).map((name) => (
           <option key={name} value={name}>
             {zoneName(name)}
           </option>
         ))}
       </Select>
-      {plan?.status === 'accepted' && <p className="text-rice-dim">{plan.firstName} will have to say yes again.</p>}
+      {plan?.status === 'accepted' && <p className="text-rice-dim">{t('{name} will have to say yes again.', { name: plan.firstName })}</p>}
       <div className="flex flex-wrap gap-3">
         <Button type="submit" busy={busy}>
-          {plan ? 'Propose the change' : 'Ask them out'}
+          {plan ? t('Propose the change') : t('Ask them out')}
         </Button>
         <Button look="quiet" onClick={onClose}>
-          Never mind
+          {t('Never mind')}
         </Button>
       </div>
     </form>

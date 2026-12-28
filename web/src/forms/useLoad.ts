@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError } from '../api/client'
+import { t } from '../i18n/t'
 
 /**
  * Loads something for a page. `load` must keep its identity between renders.
@@ -14,7 +15,7 @@ export function useLoad<T>(load: (signal: AbortSignal) => Promise<T>) {
       (data) => setState({ data, by: load }),
       (reason: unknown) => {
         if (request.signal.aborted) return
-        const error = reason instanceof ApiError ? reason : new ApiError(0, 'unexpected', 'Something went wrong. Please try again.')
+        const error = reason instanceof ApiError ? reason : new ApiError(0, 'unexpected', t('Something went wrong. Please try again.'))
         setState({ error, by: load })
       },
     )

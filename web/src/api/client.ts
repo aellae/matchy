@@ -1,3 +1,5 @@
+import { t } from '../i18n/t'
+
 /** A failed request, with a message that can be shown as it is. */
 export class ApiError extends Error {
   readonly status: number
@@ -52,7 +54,7 @@ export async function api<T>(path: string, { method = 'GET', body, signal, keepa
     text = await response.text()
   } catch (error) {
     if (signal?.aborted) throw error
-    throw new ApiError(0, 'offline', "We can't reach Matchy. Check your connection and try again.")
+    throw new ApiError(0, 'offline', t('We can’t reach Matchy. Check your connection and try again.'))
   }
 
   const ok = status >= 200 && status < 300
@@ -61,7 +63,7 @@ export async function api<T>(path: string, { method = 'GET', body, signal, keepa
   try {
     data = JSON.parse(text)
   } catch {
-    throw new ApiError(status, 'unreadable', 'Something went wrong. Please try again.')
+    throw new ApiError(status, 'unreadable', t('Something went wrong. Please try again.'))
   }
   if (ok) return data as T
 
@@ -72,7 +74,7 @@ export async function api<T>(path: string, { method = 'GET', body, signal, keepa
   throw new ApiError(
     status,
     typeof error.code === 'string' ? error.code : 'unknown',
-    typeof error.message === 'string' ? error.message : 'Something went wrong. Please try again.',
+    typeof error.message === 'string' ? error.message : t('Something went wrong. Please try again.'),
     isRecord(error.fields) ? (error.fields as Record<string, string>) : {},
   )
 }

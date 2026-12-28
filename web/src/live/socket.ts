@@ -16,7 +16,9 @@ export function connect(onEvent: (event: LiveEvent) => void): () => void {
     clearTimeout(timer)
     const old = socket
     socket = null
-    old?.close()
+    // Chrome warns about closing a line that isn't open yet. That one closes
+    // itself as soon as it opens.
+    if (old?.readyState !== WebSocket.CONNECTING) old?.close()
   }
   const open = () => {
     close()
@@ -25,8 +27,9 @@ export function connect(onEvent: (event: LiveEvent) => void): () => void {
     const mine = new WebSocket(address)
     socket = mine
     mine.onopen = () => {
+      if (socket !== mine) return mine.close()
       attempt = 0
-      if (socket === mine) onEvent({ kind: 'connected', username: '' })
+      onEvent({ kind: 'connected', username: '' })
     }
     mine.onmessage = ({ data }) => {
       if (socket === mine) onEvent(JSON.parse(String(data)) as LiveEvent)

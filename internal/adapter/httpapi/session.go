@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/hex"
+	"fmt"
 	"net"
 	"net/http"
 
@@ -57,7 +58,7 @@ func (s *server) protect(next http.Handler) http.Handler {
 		}
 		if r.Header.Get("Origin") != s.baseURL {
 			s.fail(w, r, &domain.Error{Kind: domain.KindForbidden, Code: "wrong_origin",
-				Message: "Open Matchy at " + s.baseURL + " and try again."})
+				Message: fmt.Sprintf("Open Matchy at %s and try again.", s.baseURL)})
 			return
 		}
 		if token := s.sessionToken(r); token != "" &&

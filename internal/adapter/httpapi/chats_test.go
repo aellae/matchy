@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 )
 
 type thread struct {
@@ -114,4 +115,37 @@ func TestLongChatComesInPages(t *testing.T) {
 		t.Errorf("the second page: %+v", rest)
 	}
 	anna.want(422, "GET", "/api/chats/bob?before=x", nil)
+}
+
+func TestTyping(t *testing.T) {
+	s := newSite(t)
+	anna, bob := s.person("anna", "woman", 1), s.person("bob", "man", 1)
+	anna.want(403, "POST", "/api/chats/bob/typing", nil)
+	s.squish("anna", "bob")
+	anna.want(403, "POST", "/api/chats/bob/typing", nil)
+	s.squish("bob", "anna")
+
+	web := httptest.NewServer(s.h)
+	defer web.Close()
+	events := bob.socket(web.URL)
+	anna.want(204, "POST", "/api/chats/bob/typing", nil)
+	if e := next(t, events, "typing"); e.Username != "anna" || e.Message != nil {
+		t.Errorf("bob hears %+v", e)
+	}
+	// It leaves no trace.
+	if n := s.count(`SELECT (SELECT count(*) FROM messages) + (SELECT count(*) FROM notifications)`); n != 0 {
+		t.Errorf("%d rows stored", n)
+	}
+	// The two refusals counted as well.
+	for range 57 {
+		anna.want(204, "POST", "/api/chats/bob/typing", nil)
+	}
+	anna.want(429, "POST", "/api/chats/bob/typing", nil)
+	s.now = s.now.Add(time.Hour)
+
+	bob.want(200, "DELETE", "/api/people/anna/squish", nil)
+	anna.want(403, "POST", "/api/chats/bob/typing", nil)
+	bob.want(204, "PUT", "/api/people/anna/block", nil)
+	anna.want(404, "POST", "/api/chats/bob/typing", nil)
+	s.browser().want(401, "POST", "/api/chats/bob/typing", nil)
 }

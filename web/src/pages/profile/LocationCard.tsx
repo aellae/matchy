@@ -5,6 +5,7 @@ import { Notice } from '../../components/Notice'
 import { PlaceSearch } from '../../components/PlaceSearch'
 import { useAction } from '../../forms/useAction'
 import type { CardProps } from './ProfilePage'
+import { t } from '../../i18n/t'
 
 const askDevice = () =>
   new Promise<GeolocationPosition>((resolve, reject) => {
@@ -24,8 +25,8 @@ export function LocationCard({ profile, onChange }: CardProps) {
         const denied = (error as GeolocationPositionError).code === 1
         setProblem(
           denied
-            ? 'Your browser didn’t share your position. That’s fine: search for your city or neighbourhood instead.'
-            : 'We couldn’t find your position. Try again, or search for your city or neighbourhood.',
+            ? t('Your browser didn’t share your position. That’s fine: search for your city or neighbourhood instead.')
+            : t('We couldn’t find your position. Try again, or search for your city or neighbourhood.'),
         )
         return
       }
@@ -34,42 +35,40 @@ export function LocationCard({ profile, onChange }: CardProps) {
 
   return (
     <Card>
-      <h2 className="text-2xl">Where you are</h2>
+      <h2 className="text-2xl">{t('Where you are')}</h2>
       <p className="text-rice-dim">
-        We use this to find people nearby. Others see the name of the area and how far away you are, never your exact
-        position.
+        {t('We use this to find people nearby. Others see the name of the area and how far away you are, never your exact position.')}
       </p>
       {location && (
         <p>
           <strong className="text-matcha">{location.place.label}</strong>
           <span className="block text-sm text-rice-dim">
-            {location.gps ? 'From your device, rounded to about 100 metres.' : 'Chosen by you.'}
+            {location.gps ? t('From your device, rounded to about 100 metres.') : t('Chosen by you.')}
           </span>
         </p>
       )}
       {problem && <Notice kind="problem">{problem}</Notice>}
 
       <PlaceSearch
-        label={location ? 'Choose another city or neighbourhood' : 'City or neighbourhood'}
+        label={location ? t('Choose another city or neighbourhood') : t('City or neighbourhood')}
         disabled={busy}
         onChoose={(place) => void run(async () => onChange(await setPlace(place.id)))}
       />
 
       <div className="flex flex-col gap-3 border-t-2 border-night-high pt-5">
         <p className="text-sm text-rice-dim">
-          Or let your device tell us. By pressing the button you agree that we store your position, rounded to about 100
-          metres. Choose a place by hand or remove your location at any time to withdraw.
+          {t('Or let your device tell us. By pressing the button you agree that we store your position, rounded to about 100 metres. Choose a place by hand or remove your location at any time to withdraw.')}
         </p>
         <div className="flex flex-wrap gap-3">
           {/* Browsers only offer this over HTTPS or on this computer. */}
           {window.isSecureContext && 'geolocation' in navigator && (
             <Button look="quiet" busy={busy} onClick={() => void locate()}>
-              {busy ? 'One moment…' : 'Use my position'}
+              {busy ? t('One moment…') : t('Use my position')}
             </Button>
           )}
           {location && (
             <Button look="danger" busy={busy} onClick={() => void run(async () => onChange(await removeLocation()))}>
-              Remove my location
+              {t('Remove my location')}
             </Button>
           )}
         </div>

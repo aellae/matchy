@@ -33,18 +33,22 @@ type outbox struct {
 }
 
 func (o *outbox) add(s sent) { o.mu.Lock(); defer o.mu.Unlock(); o.mail = append(o.mail, s) }
-func (o *outbox) Confirm(a domain.Account, token string) {
+func (o *outbox) Confirm(_ domain.Language, a domain.Account, token string) {
 	o.add(sent{"confirm", a.Email, token})
 }
-func (o *outbox) AlreadyRegistered(a domain.Account) { o.add(sent{"already", a.Email, ""}) }
-func (o *outbox) ResetPassword(a domain.Account, token string) {
+func (o *outbox) AlreadyRegistered(_ domain.Language, a domain.Account) {
+	o.add(sent{"already", a.Email, ""})
+}
+func (o *outbox) ResetPassword(_ domain.Language, a domain.Account, token string) {
 	o.add(sent{"reset", a.Email, token})
 }
 
-func (o *outbox) ConfirmNewEmail(a domain.Account, token string) {
+func (o *outbox) ConfirmNewEmail(_ domain.Language, a domain.Account, token string) {
 	o.add(sent{"new-email", a.Email, token})
 }
-func (o *outbox) EmailChanged(a domain.Account) { o.add(sent{"changed", a.Email, ""}) }
+func (o *outbox) EmailChanged(_ domain.Language, a domain.Account) {
+	o.add(sent{"changed", a.Email, ""})
+}
 
 // last returns the newest email, and fails the test if it is another kind.
 func (o *outbox) last(t *testing.T, kind string) string {

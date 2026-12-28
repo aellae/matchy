@@ -4,6 +4,7 @@ import type { Mapped, PeopleMap } from '../../api/people'
 import { Avatar } from '../../components/Avatar'
 import { Button } from '../../components/Button'
 import { drag, gather, place, tile, tiles, toSpot, zoomBy, zooms, type Box, type View } from './mercator'
+import { t } from '../../i18n/t'
 
 type Props = { home: PeopleMap['home']; people: Mapped[]; onGroup: (people: Mapped[]) => void }
 
@@ -85,7 +86,7 @@ export function WorldMap({ home, people, onGroup }: Props) {
       <div
         ref={frame}
         role="application"
-        aria-label="Map of people. Arrow keys move it, plus and minus zoom."
+        aria-label={t('Map of people. Arrow keys move it, plus and minus zoom.')}
         tabIndex={0}
         className="relative h-[60vh] min-h-80 cursor-grab touch-none overflow-hidden rounded-3xl bg-night-high select-none active:cursor-grabbing"
         onKeyDown={key}
@@ -123,7 +124,7 @@ export function WorldMap({ home, people, onGroup }: Props) {
               <button
                 key={first!.username}
                 type="button"
-                aria-label={items.length === 1 ? `${first!.firstName}, ${first!.age}, ${first!.place}` : `${items.length} people`}
+                aria-label={items.length === 1 ? `${first!.firstName}, ${first!.age}, ${first!.place}` : t('{n} people', { n: items.length })}
                 className="absolute top-0 left-0 cursor-pointer rounded-3xl"
                 style={{ transform: `translate(${left}px, ${top}px) translate(-50%, -50%)` }}
                 onClick={() => open(items, left, top)}
@@ -143,19 +144,19 @@ export function WorldMap({ home, people, onGroup }: Props) {
         <p className="absolute right-0 bottom-0 rounded-tl-xl bg-night-raised px-3 py-1 text-xs">
           ©{' '}
           <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">
-            OpenStreetMap contributors
+            {t('OpenStreetMap contributors')}
           </a>
         </p>
       </div>
       <div className="flex flex-wrap gap-3">
         <Button look="quiet" size="small" disabled={view.zoom === zooms.max} onClick={() => setView((v) => zoomBy(v, 1))}>
-          Zoom in
+          {t('Zoom in')}
         </Button>
         <Button look="quiet" size="small" disabled={view.zoom === zooms.min} onClick={() => setView((v) => zoomBy(v, -1))}>
-          Zoom out
+          {t('Zoom out')}
         </Button>
         <Button look="quiet" size="small" onClick={() => setView(start)}>
-          Back to my area
+          {t('Back to my area')}
         </Button>
       </div>
     </div>

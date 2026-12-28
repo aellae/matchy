@@ -26,6 +26,7 @@ import (
 
 	"matchy/internal/domain"
 	"matchy/internal/domain/port"
+	"matchy/internal/platform/translate"
 )
 
 //go:embed templates
@@ -90,54 +91,61 @@ func (m *Mailer) Close(ctx context.Context) {
 }
 
 // Confirm implements port.Mailer.
-func (m *Mailer) Confirm(to domain.Account, token string) {
-	m.write(to, "Confirm your email address", content{
-		Text:   fmt.Sprintf("Welcome to Matchy! Confirm that this address is yours, then sign in as %s.", to.Username),
+func (m *Mailer) Confirm(language domain.Language, to domain.Account, token string) {
+	m.write(language, to, "Confirm your email address", content{
+		Text:   translate.Format(language, "Welcome to Matchy! Confirm that this address is yours, then sign in as %s.", to.Username),
 		Button: "Confirm my address", Link: m.o.BaseURL + "/confirm#" + token,
 		Note: "The link works for 24 hours. If you didn't join Matchy, ignore this email and nothing happens.",
 	})
 }
 
 // AlreadyRegistered implements port.Mailer.
-func (m *Mailer) AlreadyRegistered(to domain.Account) {
-	m.write(to, "You already have an account", content{
-		Text:   fmt.Sprintf("Someone tried to join Matchy with this address, but it already has an account. Your username is %s.", to.Username),
+func (m *Mailer) AlreadyRegistered(language domain.Language, to domain.Account) {
+	m.write(language, to, "You already have an account", content{
+		Text:   translate.Format(language, "Someone tried to join Matchy with this address, but it already has an account. Your username is %s.", to.Username),
 		Button: "Sign in", Link: m.o.BaseURL + "/sign-in",
 		Note: "Forgot your password? You can choose a new one from the sign-in page. If this wasn't you, there is nothing to do.",
 	})
 }
 
 // ResetPassword implements port.Mailer.
-func (m *Mailer) ResetPassword(to domain.Account, token string) {
-	m.write(to, "Choose a new password", content{
-		Text:   fmt.Sprintf("You asked for a new password for %s.", to.Username),
+func (m *Mailer) ResetPassword(language domain.Language, to domain.Account, token string) {
+	m.write(language, to, "Choose a new password", content{
+		Text:   translate.Format(language, "You asked for a new password for %s.", to.Username),
 		Button: "Choose a new password", Link: m.o.BaseURL + "/reset#" + token,
 		Note: "The link works for one hour, once. If you didn't ask for it, ignore this email: your password stays the same.",
 	})
 }
 
 // ConfirmNewEmail implements port.Mailer.
-func (m *Mailer) ConfirmNewEmail(to domain.Account, token string) {
-	m.write(to, "Confirm your new email address", content{
-		Text:   fmt.Sprintf("Confirm that this address is yours to use it for your Matchy account %s.", to.Username),
+func (m *Mailer) ConfirmNewEmail(language domain.Language, to domain.Account, token string) {
+	m.write(language, to, "Confirm your new email address", content{
+		Text:   translate.Format(language, "Confirm that this address is yours to use it for your Matchy account %s.", to.Username),
 		Button: "Use this address", Link: m.o.BaseURL + "/confirm-email#" + token,
 		Note: "The link works for 24 hours. Until then, your old address stays in use. If you didn't ask for this, ignore this email.",
 	})
 }
 
 // EmailChanged implements port.Mailer.
-func (m *Mailer) EmailChanged(to domain.Account) {
-	m.write(to, "Your email address was changed", content{
-		Text:   fmt.Sprintf("Your Matchy account %s now uses another email address, and this one no longer works for it.", to.Username),
+func (m *Mailer) EmailChanged(language domain.Language, to domain.Account) {
+	m.write(language, to, "Your email address was changed", content{
+		Text:   translate.Format(language, "Your Matchy account %s now uses another email address, and this one no longer works for it.", to.Username),
 		Button: "Go to Matchy", Link: m.o.BaseURL + "/profile",
 		Note: "If this wasn't you, someone knows your password. Sign in and change your address back.",
 	})
 }
 
-type content struct{ Name, Text, Button, Link, Note string }
+type content struct {
+	Language                                      domain.Language
+	Greeting, Text, Button, Link, Note, Otherwise string
+}
 
-func (m *Mailer) write(to domain.Account, subject string, c content) {
-	c.Name = to.FirstName
+func (m *Mailer) write(language domain.Language, to domain.Account, subject string, c content) {
+	subject = translate.Format(language, subject)
+	c.Language = language
+	c.Greeting = translate.Format(language, "Hi %s,", to.FirstName)
+	c.Button, c.Note = translate.Format(language, c.Button), translate.Format(language, c.Note)
+	c.Otherwise = translate.Format(language, "If the button doesn't work, open this address:")
 	body, err := compose(m.o.From, to, subject, c)
 	if err != nil {
 		m.o.Log.Error("writing an email", "subject", subject, "error", err)

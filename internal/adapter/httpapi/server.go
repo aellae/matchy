@@ -13,6 +13,7 @@ import (
 
 	"matchy/internal/adapter/realtime"
 	"matchy/internal/domain"
+	"matchy/internal/platform/translate"
 	"matchy/internal/usecase"
 )
 
@@ -86,6 +87,7 @@ func New(o Options) http.Handler {
 
 		"GET /api/profile":                   s.signedIn(s.sendProfile),
 		"PUT /api/profile":                   s.signedIn(s.saveDetails),
+		"PUT /api/profile/preferences":       s.signedIn(s.savePreferences),
 		"PUT /api/profile/name":              s.signedIn(s.rename),
 		"POST /api/profile/email":            s.signedIn(s.askNewEmail),
 		"PUT /api/profile/location":          s.signedIn(s.setLocation),
@@ -120,6 +122,7 @@ func New(o Options) http.Handler {
 		"GET /api/chats/{username}":            s.signedIn(s.messages),
 		"POST /api/chats/{username}":           s.signedIn(s.say),
 		"POST /api/chats/{username}/read":      s.signedIn(s.readChat),
+		"POST /api/chats/{username}/typing":    s.signedIn(s.typing),
 		"GET /api/calls":                       s.signedIn(s.relays),
 		"POST /api/calls/{username}":           s.signedIn(s.signal),
 		"GET /api/dates":                       s.signedIn(s.listDates),
@@ -140,7 +143,7 @@ func (s *server) health(w http.ResponseWriter, r *http.Request) error {
 	defer cancel()
 	if err := s.ping(ctx); err != nil {
 		s.log.Error("health check", "error", err)
-		s.writeError(w, http.StatusServiceUnavailable,
+		s.writeError(w, r, http.StatusServiceUnavailable,
 			errorBody{Code: "unavailable", Message: "Matchy is taking a short nap. Please try again soon."})
 		return nil
 	}
@@ -163,7 +166,7 @@ func (s *server) unknownRoute(w http.ResponseWriter, r *http.Request) error {
 		return domain.NewError(domain.KindNotFound, "There is nothing here.")
 	}
 	w.Header().Set("Allow", strings.Join(allowed, ", "))
-	s.writeError(w, http.StatusMethodNotAllowed,
+	s.writeError(w, r, http.StatusMethodNotAllowed,
 		errorBody{Code: "method_not_allowed", Message: "This action is not possible here."})
 	return nil
 }
@@ -174,7 +177,7 @@ func (s *server) unknownRoute(w http.ResponseWriter, r *http.Request) error {
 func (s *server) client(w http.ResponseWriter, r *http.Request) error {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		w.Header().Set("Allow", "GET, HEAD")
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		http.Error(w, translate.Message(language(r), "Method not allowed"), http.StatusMethodNotAllowed)
 		return nil
 	}
 	name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
@@ -187,7 +190,7 @@ func (s *server) client(w http.ResponseWriter, r *http.Request) error {
 		return nil
 	}
 	if path.Ext(name) != "" && name != "index.html" {
-		http.Error(w, "Not found", http.StatusNotFound)
+		http.Error(w, translate.Message(language(r), "Not found"), http.StatusNotFound)
 		return nil
 	}
 	page, err := fs.ReadFile(s.web, "index.html")

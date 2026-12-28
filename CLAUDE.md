@@ -34,6 +34,7 @@ Breaking one of these can fail the project. A security breach scores 0.
 - Go and TypeScript share no types. When a response changes, change `web/src/api` in the same step; browser tests cover the pair.
 - WebSocket delivers, PostgreSQL remembers. Save first, then send. The client reconnects by itself with growing, slightly random delays, then reloads its state over HTTP, so a missed event loses nothing.
 - Each socket has one goroutine that writes, a bounded queue, a read limit and a ping. Close a client that can't keep up: it must never block the hub or other users.
+- Two events are never stored, because they mean nothing a moment later: steps of a call, and typing. `isPassing` in `web/src/api/live.ts` names them, so that pages don't reload for them.
 - A panic in a request or a socket is caught, logged and answered with a 500. It must never stop the server.
 - An applied migration is never edited. Add a new one. The server refuses to start when a migration is missing; it never applies them itself.
 - Handlers return errors. An expected failure is a `domain.Error`, whose message goes to the user; `respond.go` turns its kind into a status. Any other error is logged and answered with a plain 500. Never put internal details in a `domain.Error`.
@@ -79,6 +80,8 @@ Our interpretation, where the subject is silent:
 - Online means at least one open socket. Last visit is saved when the last one closes, after a short grace period, so a page reload doesn't flicker.
 - Only the person who didn't complete a match gets a notification about it. The other sees it at once.
 - While any notification is unread, the same news from the same person refreshes it. Blocking deletes the notifications between the two.
+- Saved preferences (ages, distance) are private and one-directional: they are where the owner's suggestions start, and hide nobody from anyone else. The address of the page wins over them, and an empty value in it means no limit. Search and map ignore them.
+- Ideas to break the ice appear only before the first message, from tags in common. Choosing one writes it in the input and never sends it.
 - Suggestions leave out people already squished. Search includes them.
 - A complete profile has a gender, a biography, at least one tag and a location. A picture isn't required: without one you can browse, but not squish.
 - The profile picture is the first one. Removing it promotes the next.
@@ -182,6 +185,16 @@ The two fills and two line colours are the exact paint values from the Procreate
 - The ten colours belong to portraits only. The interface keeps the palette above, and a portrait's colour never stands for a gender.
 - Don't redraw or "improve" the characters or the logo without asking. New poses need the user's approval.
 - Keep `Untitled_Artwork.gif` and `Untitled_Artwork 2.png` unchanged at the project root: the README uses the first, `art/export` the second.
+
+## Languages
+
+- The interface, error messages and emails exist in English and Italian. The English text in the code is the key; `web/src/i18n/italian.ts` and `internal/platform/translate/italian.go` hold the Italian. There is no library.
+- In the client, every text goes through `t`, or `rich` when a link or bold text is inside. A missing translation doesn't compile, and ESLint finds texts without `t`.
+- The Go code writes plain English. `writeError` and the mailer translate at the edge, so `domain` and `usecase` know nothing about it. A test finds sentences without a translation: start messages for people with a capital, and logs with a small letter.
+- The language is the `matchy_language` cookie, or else the first language of the browser that we speak. `language.go` and `language.ts` must follow the same steps. Choosing a language loads the page again, so a text may be a constant.
+- Emails use the language of the request that caused them. Nothing about the language is stored in the database.
+- Italian says "tu" and never assumes a gender: "Ti diamo il benvenuto", not "Benvenuto". Squish and match aren't translated.
+- Tags, biographies and names of places aren't translated.
 
 ## Bonus notes
 

@@ -9,6 +9,7 @@ import { useForm } from '../../forms/useForm'
 import { useSession } from '../../session/session'
 import { FormPage } from './FormPage'
 import { OtherSites } from './OtherSites'
+import { t } from '../../i18n/t'
 
 export function SignIn() {
   const [query] = useSearchParams()
@@ -16,7 +17,7 @@ export function SignIn() {
   const { signIn } = useSession()
   const { busy, error, onSubmit } = useForm((values) => signIn(values.username ?? '', values.password ?? ''))
   return (
-    <FormPage title="Welcome back" pose="hop">
+    <FormPage title={t('Welcome back')} pose="hop">
       {returned && !error && <Notice kind="problem">{returned}</Notice>}
       {error && (
         <Notice kind="problem">
@@ -24,14 +25,14 @@ export function SignIn() {
           {error.code === 'unconfirmed' && (
             <>
               {' '}
-              <TextLink to="/resend">Send a new link</TextLink>
+              <TextLink to="/resend">{t('Send a new link')}</TextLink>
             </>
           )}
         </Notice>
       )}
       <form onSubmit={onSubmit} className="flex flex-col gap-5">
         <Field
-          label="Username"
+          label={t('Username')}
           name="username"
           autoComplete="username"
           autoCapitalize="none"
@@ -39,17 +40,17 @@ export function SignIn() {
           required
           maxLength={20}
         />
-        <PasswordField label="Password" />
+        <PasswordField label={t('Password')} />
         <Button type="submit" busy={busy}>
-          {busy ? 'Signing in…' : 'Sign in'}
+          {busy ? t('Signing in…') : t('Sign in')}
         </Button>
       </form>
       <OtherSites />
       <p>
-        <TextLink to="/forgotten">Forgot your password?</TextLink>
+        <TextLink to="/forgotten">{t('Forgot your password?')}</TextLink>
       </p>
       <p>
-        New here? <TextLink to="/join">Join Matchy</TextLink>
+        {t('New here?')} <TextLink to="/join">{t('Join Matchy')}</TextLink>
       </p>
     </FormPage>
   )

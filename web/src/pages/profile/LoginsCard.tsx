@@ -6,6 +6,7 @@ import { Card } from '../../components/Card'
 import { Notice } from '../../components/Notice'
 import { useAction } from '../../forms/useAction'
 import { useLoad } from '../../forms/useLoad'
+import { t } from '../../i18n/t'
 
 /** Connects other sites, for signing in. Hidden when none is set up. */
 export function LoginsCard() {
@@ -18,21 +19,21 @@ export function LoginsCard() {
   if (!sites?.length) return null
   return (
     <Card>
-      <h2 className="text-2xl">Other ways to sign in</h2>
+      <h2 className="text-2xl">{t('Other ways to sign in')}</h2>
       {shown && <Notice kind="problem">{shown}</Notice>}
       <ul className="flex flex-col gap-3">
         {sites.map(({ id, name, linked }) => (
           <li key={id} className="flex flex-wrap items-center justify-between gap-3">
             <span>
-              <strong>{name}</strong> <span className="text-rice-dim">{linked ? 'connected' : 'not connected'}</span>
+              <strong>{name}</strong> <span className="text-rice-dim">{linked ? t('connected') : t('not connected')}</span>
             </span>
             {linked ? (
               <Button look="quiet" size="small" busy={busy} onClick={() => void run(async () => setChanged(await unlink(id)))}>
-                Disconnect {name}
+                {t('Disconnect {name}', { name })}
               </Button>
             ) : (
               <a href={oauthAddress(id, true)} className="flex min-h-11 items-center font-bold text-matcha underline underline-offset-4">
-                Connect {name}
+                {t('Connect {name}', { name })}
               </a>
             )}
           </li>

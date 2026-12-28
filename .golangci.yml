@@ -2,6 +2,11 @@ version: "2"
 
 linters:
   enable: [bodyclose, depguard, misspell, revive]
+  exclusions:
+    rules:
+      # Italian words look like English ones with a mistake.
+      - path: internal/platform/translate/italian\.go
+        linters: [misspell]
   settings:
     depguard:
       rules:

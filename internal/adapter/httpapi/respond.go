@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	"matchy/internal/domain"
+	"matchy/internal/platform/translate"
 )
 
 const maxJSONBytes = 64 << 10
@@ -53,7 +54,7 @@ func (s *server) fail(w http.ResponseWriter, r *http.Request, err error) {
 			if expected.Code != "" {
 				code = expected.Code
 			}
-			s.writeError(w, k.status, errorBody{code, expected.Message, expected.Fields})
+			s.writeError(w, r, k.status, errorBody{code, expected.Message, expected.Fields})
 			return
 		}
 	}
@@ -62,15 +63,23 @@ func (s *server) fail(w http.ResponseWriter, r *http.Request, err error) {
 	}
 	s.log.Error("request failed", "id", w.Header().Get(requestIDHeader),
 		"method", r.Method, "route", r.Pattern, "error", err)
-	s.internalError(w)
+	s.internalError(w, r)
 }
 
-func (s *server) internalError(w http.ResponseWriter) {
-	s.writeError(w, http.StatusInternalServerError,
+func (s *server) internalError(w http.ResponseWriter, r *http.Request) {
+	s.writeError(w, r, http.StatusInternalServerError,
 		errorBody{Code: "internal", Message: "Something went wrong on our side. Please try again."})
 }
 
-func (s *server) writeError(w http.ResponseWriter, status int, body errorBody) {
+// writeError is the one place where errors get the language of the reader.
+func (s *server) writeError(w http.ResponseWriter, r *http.Request, status int, body errorBody) {
+	to := language(r)
+	body.Message = translate.Message(to, body.Message)
+	fields := make(map[string]string, len(body.Fields))
+	for name, message := range body.Fields {
+		fields[name] = translate.Message(to, message)
+	}
+	body.Fields = fields
 	writeJSON(s.log, w, status, map[string]errorBody{"error": body})
 }
 

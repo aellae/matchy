@@ -17,6 +17,7 @@ export type OwnProfile = {
   seeks: Gender[]
   bio: string
   tags: string[]
+  preferences: Preferences
   location: { place: Place; gps: boolean } | null
   /** Whether others can find you on the map. */
   onMap: boolean
@@ -27,6 +28,9 @@ export type OwnProfile = {
   missing: Missing[]
 }
 
+/** Where your suggestions start from. null means no limit. Only you see them. */
+export type Preferences = { minAge: number | null; maxAge: number | null; maxKm: number | null }
+
 export type Details = { gender: string; seeks: string[]; bio: string; tags: string[] }
 
 const change = (method: 'PUT' | 'POST' | 'DELETE', path: string, body?: unknown) =>
@@ -34,6 +38,7 @@ const change = (method: 'PUT' | 'POST' | 'DELETE', path: string, body?: unknown)
 
 export const getProfile = (signal?: AbortSignal) => api<OwnProfile>('/profile', { signal })
 export const saveDetails = (details: Details) => change('PUT', '', details)
+export const savePreferences = (preferences: Preferences) => change('PUT', '/preferences', preferences)
 export const saveNames = (firstName: string, lastName: string) => change('PUT', '/name', { firstName, lastName })
 export const askNewEmail = (email: string, password: string) =>
   api<void>('/profile/email', { method: 'POST', body: { email, password } })

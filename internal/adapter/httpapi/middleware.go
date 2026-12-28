@@ -78,7 +78,7 @@ func (s *server) observe(next http.Handler) http.Handler {
 					// can't be mistaken for a complete one.
 					panic(http.ErrAbortHandler)
 				}
-				s.internalError(rec)
+				s.internalError(rec, r)
 			}
 			// The route, not the address: addresses can contain private data.
 			s.log.Info("request", "id", id, "method", r.Method, "route", r.Pattern,

@@ -8,6 +8,7 @@ import { Portrait } from '../../mochi/Mochi'
 import { moved } from './edit'
 import { PhotoEditor } from './PhotoEditor'
 import type { CardProps } from './ProfilePage'
+import { t } from '../../i18n/t'
 
 const maxPhotos = 5
 const maxBytes = 15 * 1024 * 1024
@@ -26,16 +27,16 @@ export function PhotosCard({ profile, onChange }: CardProps) {
   const upload = (files: File[]) =>
     run(async () => {
       if (files.some((file) => !kinds.includes(file.type))) {
-        setProblem('Use JPEG, PNG or WebP pictures.')
+        setProblem(t('Use JPEG, PNG or WebP pictures.'))
         return
       }
       if (files.some((file) => file.size > maxBytes)) {
-        setProblem('Use pictures of at most 15 MB.')
+        setProblem(t('Use pictures of at most 15 MB.'))
         return
       }
       // One after the other, so that they keep the order they were chosen in.
       for (const file of files.slice(0, free)) onChange(await addPhoto(file))
-      if (files.length > free) setProblem(`You can have ${maxPhotos} pictures, so we took only the first ones.`)
+      if (files.length > free) setProblem(t('You can have {n} pictures, so we took only the first ones.', { n: maxPhotos }))
     })
 
   const move = (from: number, to: number) =>
@@ -64,14 +65,14 @@ export function PhotosCard({ profile, onChange }: CardProps) {
         event.preventDefault()
         const files = [...event.dataTransfer.files]
         endDrag()
-        if (free === 0) setProblem(`You already have ${maxPhotos} pictures. Remove one first.`)
+        if (free === 0) setProblem(t('You already have {n} pictures. Remove one first.', { n: maxPhotos }))
         else if (files.length > 0) void upload(files)
       }}
     >
-      <h2 className="text-2xl">Your pictures</h2>
+      <h2 className="text-2xl">{t('Your pictures')}</h2>
       <p className="text-rice-dim">
-        Up to {maxPhotos}. The first is your profile picture, and you need one to squish someone.
-        {profile.photos.length > 1 && ' Drag them or use the arrows to change the order.'}
+        {t('Up to {n}. The first is your profile picture, and you need one to squish someone.', { n: maxPhotos })}
+        {profile.photos.length > 1 && ` ${t('Drag them or use the arrows to change the order.')}`}
       </p>
       {problem && <Notice kind="problem">{problem}</Notice>}
       {profile.photos.length === 0 ? (
@@ -107,20 +108,20 @@ export function PhotosCard({ profile, onChange }: CardProps) {
               <img
                 src={photoUrl(id)}
                 draggable={false}
-                alt={index === 0 ? 'Your profile picture' : `Your picture ${index + 1}`}
+                alt={index === 0 ? t('Your profile picture') : t('Your picture {n}', { n: index + 1 })}
                 className={`blob aspect-square w-full object-cover ${index === 0 ? 'border-4 border-matcha' : ''}`}
               />
               {index === 0 ? (
-                <p className="flex min-h-11 items-center justify-center text-sm font-bold text-matcha">Profile picture</p>
+                <p className="flex min-h-11 items-center justify-center text-sm font-bold text-matcha">{t('Profile picture')}</p>
               ) : (
                 <Button
                   look="quiet"
                   size="small"
                   busy={busy}
-                  aria-label={`Make picture ${index + 1} your profile picture`}
+                  aria-label={t('Make picture {n} your profile picture', { n: index + 1 })}
                   onClick={() => void run(async () => onChange(await setMainPhoto(id)))}
                 >
-                  Put first
+                  {t('Put first')}
                 </Button>
               )}
               <div className="flex gap-2">
@@ -130,7 +131,7 @@ export function PhotosCard({ profile, onChange }: CardProps) {
                   className="flex-1"
                   busy={busy}
                   disabled={index === 0}
-                  aria-label={`Move picture ${index + 1} earlier`}
+                  aria-label={t('Move picture {n} earlier', { n: index + 1 })}
                   onClick={() => void move(index, index - 1)}
                 >
                   ←
@@ -141,7 +142,7 @@ export function PhotosCard({ profile, onChange }: CardProps) {
                   className="flex-1"
                   busy={busy}
                   disabled={index === profile.photos.length - 1}
-                  aria-label={`Move picture ${index + 1} later`}
+                  aria-label={t('Move picture {n} later', { n: index + 1 })}
                   onClick={() => void move(index, index + 1)}
                 >
                   →
@@ -151,19 +152,19 @@ export function PhotosCard({ profile, onChange }: CardProps) {
                 look="quiet"
                 size="small"
                 busy={busy}
-                aria-label={`Edit picture ${index + 1}`}
+                aria-label={t('Edit picture {n}', { n: index + 1 })}
                 onClick={() => setEditing(id)}
               >
-                Edit
+                {t('Edit')}
               </Button>
               <Button
                 look="danger"
                 size="small"
                 busy={busy}
-                aria-label={`Remove picture ${index + 1}`}
+                aria-label={t('Remove picture {n}', { n: index + 1 })}
                 onClick={() => void run(async () => onChange(await removePhoto(id)))}
               >
-                Remove
+                {t('Remove')}
               </Button>
             </li>
           ))}
@@ -174,7 +175,7 @@ export function PhotosCard({ profile, onChange }: CardProps) {
           <input
             ref={input}
             type="file"
-            aria-label="Choose pictures"
+            aria-label={t('Choose pictures')}
             accept={kinds.join(',')}
             multiple
             hidden
@@ -189,9 +190,9 @@ export function PhotosCard({ profile, onChange }: CardProps) {
             className={`flex flex-wrap items-center gap-4 rounded-3xl border-2 border-dashed p-4 ${filesOver ? 'border-matcha-line' : 'border-rice-dim'}`}
           >
             <Button busy={busy} onClick={() => input.current?.click()}>
-              {busy ? 'One moment…' : 'Add pictures'}
+              {busy ? t('One moment…') : t('Add pictures')}
             </Button>
-            <p className="text-rice-dim">{filesOver ? 'Let go to add them.' : 'or drop them here'}</p>
+            <p className="text-rice-dim">{filesOver ? t('Let go to add them.') : t('or drop them here')}</p>
           </div>
         </>
       )}

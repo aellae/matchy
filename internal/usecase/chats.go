@@ -45,6 +45,17 @@ func (c *Chats) Say(ctx context.Context, actor domain.Account, username, text st
 	return sent, err
 }
 
+// Typing tells a match that this person is writing. Like a step of a call it is
+// never stored: a moment later it means nothing.
+func (c *Chats) Typing(ctx context.Context, actor domain.Account, username string) error {
+	otherID, err := c.People.match(ctx, actor.ID, username)
+	if err != nil {
+		return err
+	}
+	c.People.Live.Send(otherID, port.Event{Kind: port.EventTyping, Username: actor.Username})
+	return nil
+}
+
 // MarkRead marks what the other wrote as seen, up to a message.
 func (c *Chats) MarkRead(ctx context.Context, accountID, username string, upTo int64) error {
 	otherID, err := c.People.match(ctx, accountID, username)

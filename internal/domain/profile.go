@@ -68,6 +68,17 @@ type Details struct {
 	Tags  []string
 }
 
+// Preferences is where the suggestions of a person start from. A nil limit is no
+// limit. They are private and work in one direction only: they narrow this
+// person's list, and never hide this person from others.
+type Preferences struct{ MinAge, MaxAge, MaxKm *int }
+
+// Check validates the preferences, with the same limits as any other list.
+func (p Preferences) Check() error {
+	_, err := PeopleQuery{MinAge: p.MinAge, MaxAge: p.MaxAge, MaxKm: p.MaxKm}.Clean()
+	return err
+}
+
 // Location is where someone is, for matching.
 type Location struct {
 	Place Place
@@ -78,9 +89,10 @@ type Location struct {
 
 // Profile is everything about one person. Only its owner may see all of it.
 type Profile struct {
-	Account  Account
-	Details  Details
-	Location *Location
+	Account     Account
+	Details     Details
+	Preferences Preferences
+	Location    *Location
 	// Mapped says that this person chose to appear on the map.
 	Mapped bool
 	// PhotoIDs starts with the profile picture.

@@ -1,6 +1,7 @@
 import { ButtonLink } from '../components/Button'
 import { Mochi } from '../mochi/Mochi'
 import { useSession } from '../session/session'
+import { t } from '../i18n/t'
 
 /** You arrive from the left, someone new from the right. */
 export function Home() {
@@ -14,23 +15,23 @@ export function Home() {
         className="arrive-them w-full max-w-60 md:order-last md:justify-self-center"
       />
       <div className="col-span-2 flex max-w-md flex-col gap-4 justify-self-center text-center md:col-span-1">
-        <h1 className="text-4xl leading-tight sm:text-5xl">{user ? `Hi, ${user.firstName}!` : 'Two mochi, one heart'}</h1>
+        <h1 className="text-4xl leading-tight sm:text-5xl">{user ? t('Hi, {name}!', { name: user.firstName }) : t('Two mochi, one heart')}</h1>
         <p className="text-lg text-rice-dim">
           {user
-            ? 'Somebody out there likes what you like. Go and say hello.'
-            : 'Meet people nearby who like what you like. Squish each other, and it’s a match.'}
+            ? t('Somebody out there likes what you like. Go and say hello.')
+            : t('Meet people nearby who like what you like. Squish each other, and it’s a match.')}
         </p>
         {user && (
           <div className="flex flex-wrap justify-center gap-3">
-            <ButtonLink to="/browse">Meet people</ButtonLink>
+            <ButtonLink to="/browse">{t('Meet people')}</ButtonLink>
             <ButtonLink to="/profile" look="quiet">
-              My profile
+              {t('My profile')}
             </ButtonLink>
           </div>
         )}
         {user === null && (
           <div>
-            <ButtonLink to="/join">Join Matchy</ButtonLink>
+            <ButtonLink to="/join">{t('Join Matchy')}</ButtonLink>
           </div>
         )}
       </div>

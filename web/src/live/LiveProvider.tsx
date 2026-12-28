@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { getUnread, type LiveEvent, type Unread } from '../api/live'
+import { getUnread, isPassing, type LiveEvent, type Unread } from '../api/live'
 import { useSession } from '../session/session'
 import { LiveContext, nothing } from './live'
 import { connect } from './socket'
@@ -23,7 +23,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     // The count always comes from the server, so it can't drift.
     const count = () => getUnread().then((unread) => current && setUnread(unread), () => {})
     const disconnect = connect((event) => {
-      if (event.kind !== 'call') void count()
+      if (!isPassing(event)) void count()
       for (const listener of listeners.current) listener(event)
     })
     return () => {

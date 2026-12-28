@@ -7,6 +7,7 @@ import { PasswordField } from '../../components/PasswordField'
 import { TextLink } from '../../components/TextLink'
 import { useForm } from '../../forms/useForm'
 import { FormPage } from './FormPage'
+import { t } from '../../i18n/t'
 
 /**
  * The token follows the # of the address. Browsers never send that part to a
@@ -15,10 +16,10 @@ import { FormPage } from './FormPage'
 const useToken = () => useLocation().hash.slice(1)
 
 const Incomplete = ({ retry }: { retry: string }) => (
-  <FormPage title="This link is incomplete" pose="flat">
-    <p>Part of the address is missing. Open the link in the email again, or copy all of it.</p>
+  <FormPage title={t('This link is incomplete')} pose="flat">
+    <p>{t('Part of the address is missing. Open the link in the email again, or copy all of it.')}</p>
     <p>
-      <TextLink to={retry}>Get a new link</TextLink>
+      <TextLink to={retry}>{t('Get a new link')}</TextLink>
     </p>
   </FormPage>
 )
@@ -34,24 +35,24 @@ export function Confirm() {
 
   if (done) {
     return (
-      <FormPage title="You’re in!" pose="starry">
-        <Notice kind="good">Your email address is confirmed.</Notice>
-        <ButtonLink to="/sign-in">Sign in</ButtonLink>
+      <FormPage title={t('You’re in!')} pose="starry">
+        <Notice kind="good">{t('Your email address is confirmed.')}</Notice>
+        <ButtonLink to="/sign-in">{t('Sign in')}</ButtonLink>
       </FormPage>
     )
   }
   if (!token) return <Incomplete retry="/resend" />
   return (
-    <FormPage title="Confirm your email" pose="wonder">
-      <p>One click and your account is ready.</p>
+    <FormPage title={t('Confirm your email')} pose="wonder">
+      <p>{t('One click and your account is ready.')}</p>
       {error && (
         <Notice kind="problem">
-          {error.message} {error.status === 404 && <TextLink to="/resend">Get a new link</TextLink>}
+          {error.message} {error.status === 404 && <TextLink to="/resend">{t('Get a new link')}</TextLink>}
         </Notice>
       )}
       <form onSubmit={onSubmit} className="flex flex-col">
         <Button type="submit" busy={busy}>
-          Confirm my address
+          {t('Confirm my address')}
         </Button>
       </form>
     </FormPage>
@@ -68,17 +69,17 @@ export function ConfirmNewEmail() {
 
   if (!token && !done) return <Incomplete retry="/profile" />
   return (
-    <FormPage title="Your new email" pose={done ? 'starry' : 'wonder'}>
+    <FormPage title={t('Your new email')} pose={done ? 'starry' : 'wonder'}>
       {error && <Notice kind="problem">{error.message}</Notice>}
       {done ? (
         <>
-          <Notice kind="good">Matchy now uses your new address.</Notice>
-          <ButtonLink to="/profile">Go to my profile</ButtonLink>
+          <Notice kind="good">{t('Matchy now uses your new address.')}</Notice>
+          <ButtonLink to="/profile">{t('Go to my profile')}</ButtonLink>
         </>
       ) : (
         <form onSubmit={onSubmit} className="flex flex-col">
           <Button type="submit" busy={busy}>
-            Use this address
+            {t('Use this address')}
           </Button>
         </form>
       )}
@@ -96,29 +97,29 @@ export function Reset() {
 
   if (done) {
     return (
-      <FormPage title="All set" pose="starry">
-        <Notice kind="good">Your password is changed, and you are signed out everywhere.</Notice>
-        <ButtonLink to="/sign-in">Sign in</ButtonLink>
+      <FormPage title={t('All set')} pose="starry">
+        <Notice kind="good">{t('Your password is changed, and you are signed out everywhere.')}</Notice>
+        <ButtonLink to="/sign-in">{t('Sign in')}</ButtonLink>
       </FormPage>
     )
   }
   if (!token) return <Incomplete retry="/forgotten" />
   return (
-    <FormPage title="Choose a new password" pose="curious">
+    <FormPage title={t('Choose a new password')} pose="curious">
       {error && (
         <Notice kind="problem">
-          {error.message} {error.status === 404 && <TextLink to="/forgotten">Get a new link</TextLink>}
+          {error.message} {error.status === 404 && <TextLink to="/forgotten">{t('Get a new link')}</TextLink>}
         </Notice>
       )}
       <form onSubmit={onSubmit} className="flex flex-col gap-5">
         <PasswordField
-          label="New password"
-          hint="At least 8 characters. A few words together work well; a single word doesn’t."
+          label={t('New password')}
+          hint={t('At least 8 characters. A few words together work well; a single word doesn’t.')}
           error={fields.password}
           isNew
         />
         <Button type="submit" busy={busy}>
-          Change password
+          {t('Change password')}
         </Button>
       </form>
     </FormPage>

@@ -39,23 +39,31 @@ type locationBody struct {
 	GPS   bool      `json:"gps"`
 }
 
+// preferencesBody has null for no limit.
+type preferencesBody struct {
+	MinAge *int `json:"minAge"`
+	MaxAge *int `json:"maxAge"`
+	MaxKm  *int `json:"maxKm"`
+}
+
 // ownProfile is what people see of themselves. It must never be used to answer
 // questions about someone else.
 type ownProfile struct {
-	Username  string          `json:"username"`
-	FirstName string          `json:"firstName"`
-	LastName  string          `json:"lastName"`
-	Email     string          `json:"email"`
-	Age       int             `json:"age"`
-	Gender    domain.Gender   `json:"gender"`
-	Seeks     []domain.Gender `json:"seeks"`
-	Bio       string          `json:"bio"`
-	Tags      []string        `json:"tags"`
-	Location  *locationBody   `json:"location"`
-	OnMap     bool            `json:"onMap"`
-	Photos    []string        `json:"photos"`
-	Fame      int             `json:"fame"`
-	Missing   []string        `json:"missing"`
+	Username    string          `json:"username"`
+	FirstName   string          `json:"firstName"`
+	LastName    string          `json:"lastName"`
+	Email       string          `json:"email"`
+	Age         int             `json:"age"`
+	Gender      domain.Gender   `json:"gender"`
+	Seeks       []domain.Gender `json:"seeks"`
+	Bio         string          `json:"bio"`
+	Tags        []string        `json:"tags"`
+	Preferences preferencesBody `json:"preferences"`
+	Location    *locationBody   `json:"location"`
+	OnMap       bool            `json:"onMap"`
+	Photos      []string        `json:"photos"`
+	Fame        int             `json:"fame"`
+	Missing     []string        `json:"missing"`
 }
 
 // sendProfile answers with the current profile. Every change ends with it, so
@@ -68,7 +76,7 @@ func (s *server) sendProfile(w http.ResponseWriter, r *http.Request, account dom
 	body := ownProfile{
 		Username: p.Account.Username, FirstName: p.Account.FirstName, LastName: p.Account.LastName, Email: p.Account.Email,
 		Age: domain.Age(p.Account.BirthDate, s.now()), Gender: p.Details.Gender, Seeks: p.Details.Seeks,
-		Bio: p.Details.Bio, Tags: p.Details.Tags, OnMap: p.Mapped, Photos: p.PhotoIDs, Fame: domain.Fame(p.Squishers, p.Visitors), Missing: p.Missing(),
+		Bio: p.Details.Bio, Tags: p.Details.Tags, Preferences: preferencesBody(p.Preferences), OnMap: p.Mapped, Photos: p.PhotoIDs, Fame: domain.Fame(p.Squishers, p.Visitors), Missing: p.Missing(),
 	}
 	if l := p.Location; l != nil {
 		body.Location = &locationBody{placeBody{l.Place.ID, l.Place.Label()}, l.GPS}
@@ -88,6 +96,17 @@ func (s *server) saveDetails(w http.ResponseWriter, r *http.Request, a domain.Ac
 		return err
 	}
 	if err := s.profiles.SaveDetails(r.Context(), a.ID, domain.Details(in)); err != nil {
+		return err
+	}
+	return s.sendProfile(w, r, a)
+}
+
+func (s *server) savePreferences(w http.ResponseWriter, r *http.Request, a domain.Account) error {
+	var in preferencesBody
+	if err := readJSON(w, r, &in); err != nil {
+		return err
+	}
+	if err := s.profiles.SavePreferences(r.Context(), a.ID, domain.Preferences(in)); err != nil {
 		return err
 	}
 	return s.sendProfile(w, r, a)
@@ -114,7 +133,7 @@ func (s *server) askNewEmail(w http.ResponseWriter, r *http.Request, a domain.Ac
 	if err := allow(s.limits.newEmail, a.ID); err != nil {
 		return err
 	}
-	if err := s.accounts.AskNewEmail(r.Context(), a, in.Email, in.Password); err != nil {
+	if err := s.accounts.AskNewEmail(r.Context(), a, in.Email, in.Password, language(r)); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusAccepted)
@@ -129,7 +148,7 @@ func (s *server) changeEmail(w http.ResponseWriter, r *http.Request) error {
 	if err := allow(s.limits.links, clientIP(r)); err != nil {
 		return err
 	}
-	if err := s.accounts.ChangeEmail(r.Context(), in.Token); err != nil {
+	if err := s.accounts.ChangeEmail(r.Context(), in.Token, language(r)); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)

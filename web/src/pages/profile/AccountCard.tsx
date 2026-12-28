@@ -7,11 +7,12 @@ import { Notice } from '../../components/Notice'
 import { PasswordField } from '../../components/PasswordField'
 import { useForm } from '../../forms/useForm'
 import type { CardProps } from './ProfilePage'
+import { rich, t } from '../../i18n/t'
 
 export function AccountCard(props: CardProps) {
   return (
     <Card>
-      <h2 className="text-2xl">Your account</h2>
+      <h2 className="text-2xl">{t('Your account')}</h2>
       <Names {...props} />
       <hr className="border-t-2 border-night-high" />
       <Email current={props.profile.email} />
@@ -30,7 +31,7 @@ function Names({ profile, onChange }: CardProps) {
     <form onSubmit={onSubmit} className="flex flex-col gap-5">
       <div className="grid gap-5 sm:grid-cols-2">
         <Field
-          label="First name"
+          label={t('First name')}
           name="firstName"
           defaultValue={profile.firstName}
           error={fields.firstName}
@@ -39,7 +40,7 @@ function Names({ profile, onChange }: CardProps) {
           maxLength={50}
         />
         <Field
-          label="Last name"
+          label={t('Last name')}
           name="lastName"
           defaultValue={profile.lastName}
           error={fields.lastName}
@@ -49,9 +50,9 @@ function Names({ profile, onChange }: CardProps) {
         />
       </div>
       {error && <Notice kind="problem">{error.message}</Notice>}
-      {saved && <Notice kind="good">Your name is saved.</Notice>}
+      {saved && <Notice kind="good">{t('Your name is saved.')}</Notice>}
       <Button type="submit" look="quiet" busy={busy} className="self-start">
-        Save name
+        {t('Save name')}
       </Button>
     </form>
   )
@@ -67,18 +68,18 @@ function Email({ current }: { current: string }) {
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-5">
       <p>
-        Your email address is <strong className="break-all">{current}</strong>. Only you can see it.
+        {rich('Your email address is {email}. Only you can see it.', { email: <strong className="break-all">{current}</strong> })}
       </p>
-      <Field label="New email" name="email" type="email" error={fields.email} autoComplete="email" required maxLength={254} />
-      <PasswordField label="Your password" error={fields.password} />
+      <Field label={t('New email')} name="email" type="email" error={fields.email} autoComplete="email" required maxLength={254} />
+      <PasswordField label={t('Your password')} error={fields.password} />
       {error && <Notice kind="problem">{error.message}</Notice>}
       {sentTo && (
         <Notice kind="good">
-          We sent a link to <span className="break-all">{sentTo}</span>. Your address changes once you open it.
+          {rich('We sent a link to {email}. Your address changes once you open it.', { email: <span className="break-all">{sentTo}</span> })}
         </Notice>
       )}
       <Button type="submit" look="quiet" busy={busy} className="self-start">
-        Change email
+        {t('Change email')}
       </Button>
     </form>
   )

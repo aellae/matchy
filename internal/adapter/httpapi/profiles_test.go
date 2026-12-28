@@ -285,3 +285,37 @@ func TestArrangingAndEditingPictures(t *testing.T) {
 		anna.want(422, "POST", "/api/profile/photos/"+got[0]+"/edit", bad)
 	}
 }
+
+func TestPreferences(t *testing.T) {
+	s := newSite(t)
+	anna := s.person("anna", "woman", 1)
+	s.person("bob", "man", 1)
+	path := "/api/profile/preferences"
+	p := profileOf(t, anna.want(200, "PUT", path, anything{"minAge": 90, "maxAge": 99, "maxKm": 5}).Body)
+	if got := p.Preferences; *got.MinAge != 90 || *got.MaxAge != 99 || *got.MaxKm != 5 {
+		t.Errorf("saved: %+v", got)
+	}
+	// They are private, and hide anna from nobody.
+	bob := s.browser()
+	bob.want(200, "POST", "/api/session", signInForm("bob", goodPassword))
+	if body := bob.want(200, "GET", "/api/people/anna", nil).Body.String(); strings.Contains(body, "minAge") || strings.Contains(body, "preferences") {
+		t.Errorf("bob sees them: %s", body)
+	}
+	if got := bob.finds("/api/suggestions"); !slices.Equal(got, []string{"anna"}) {
+		t.Errorf("bob finds %v", got)
+	}
+
+	for field, bad := range map[string]anything{
+		"minAge": {"minAge": 17}, "maxAge": {"minAge": 40, "maxAge": 30}, "maxKm": {"maxKm": 0},
+	} {
+		if e := readError(t, anna.want(422, "PUT", path, bad)); e.Fields[field] == "" {
+			t.Errorf("%v: %+v", bad, e)
+		}
+	}
+	// What is left out has no limit.
+	p = profileOf(t, anna.want(200, "PUT", path, anything{"maxKm": 50}).Body)
+	if got := p.Preferences; got.MinAge != nil || got.MaxAge != nil || *got.MaxKm != 50 {
+		t.Errorf("after clearing: %+v", got)
+	}
+	s.browser().want(401, "PUT", path, anything{})
+}

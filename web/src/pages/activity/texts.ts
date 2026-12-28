@@ -1,28 +1,29 @@
 import type { Notification } from '../../api/live'
+import { t } from '../../i18n/t'
 
 /** A notification in words, and where it leads. */
-export const describe = ({ kind, firstName, username }: Notification) => {
+export const describe = ({ kind, firstName: name, username }: Notification) => {
   const to = `/people/${username}`
   switch (kind) {
     case 'squish':
-      return { text: `${firstName} squished you`, to }
+      return { text: t('{name} squished you', { name }), to }
     case 'visit':
-      return { text: `${firstName} looked at your profile`, to }
+      return { text: t('{name} looked at your profile', { name }), to }
     case 'match':
-      return { text: `It’s a match with ${firstName}!`, to }
+      return { text: t('It’s a match with {name}!', { name }), to }
     case 'unmatch':
-      return { text: `${firstName} ended your match`, to }
+      return { text: t('{name} ended your match', { name }), to }
     case 'message':
-      return { text: `${firstName} wrote to you`, to: `/chat/${username}` }
+      return { text: t('{name} wrote to you', { name }), to: `/chat/${username}` }
     case 'date':
-      return { text: `${firstName} asked you out`, to: '/dates' }
+      return { text: t('{name} asked you out', { name }), to: '/dates' }
     case 'date-changed':
-      return { text: `${firstName} wants to change your date`, to: '/dates' }
+      return { text: t('{name} wants to change your date', { name }), to: '/dates' }
     case 'date-accepted':
-      return { text: `${firstName} said yes to your date`, to: '/dates' }
+      return { text: t('{name} said yes to your date', { name }), to: '/dates' }
     case 'date-declined':
-      return { text: `${firstName} said no to your date`, to: '/dates' }
+      return { text: t('{name} said no to your date', { name }), to: '/dates' }
     case 'date-cancelled':
-      return { text: `${firstName} cancelled your date`, to: '/dates' }
+      return { text: t('{name} cancelled your date', { name }), to: '/dates' }
   }
 }

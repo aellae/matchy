@@ -34,6 +34,14 @@ func (p *Profiles) SaveDetails(ctx context.Context, accountID string, details do
 	return p.Store.SaveDetails(ctx, accountID, details)
 }
 
+// SavePreferences validates and stores where the suggestions start from.
+func (p *Profiles) SavePreferences(ctx context.Context, accountID string, preferences domain.Preferences) error {
+	if err := preferences.Check(); err != nil {
+		return err
+	}
+	return p.Store.SavePreferences(ctx, accountID, preferences)
+}
+
 // UsePlace sets a location chosen by hand. It replaces a GPS position, which
 // also withdraws the consent for it.
 func (p *Profiles) UsePlace(ctx context.Context, accountID string, placeID int) error {

@@ -4,6 +4,7 @@ import type { Notification } from '../api/live'
 import { useLiveEvents } from '../live/live'
 import { describe } from '../pages/activity/texts'
 import { Avatar } from './Avatar'
+import { t } from '../i18n/t'
 
 /** The latest news, for a moment, at the edge of every page. */
 export function Toasts() {
@@ -32,7 +33,7 @@ export function Toasts() {
           </Link>
           <button
             type="button"
-            aria-label="Hide"
+            aria-label={t('Hide')}
             onClick={() => setNews(null)}
             className="size-11 shrink-0 cursor-pointer text-xl"
           >

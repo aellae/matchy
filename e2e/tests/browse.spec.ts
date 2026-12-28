@@ -59,3 +59,42 @@ test('searching near another city by interests', async ({ page }) => {
   await page.getByRole('button', { name: 'Clear' }).click()
   await expect(page).toHaveURL('/search')
 })
+
+test('suggestions start from the saved preferences', async ({ page }) => {
+  await enter(page, newName())
+  await complete(page)
+  await page.goto('/profile#preferences')
+  await expect(page.getByRole('heading', { name: 'Your preferences' })).toBeFocused()
+  await page.getByLabel('Youngest age').fill('30')
+  await page.getByLabel('Oldest age').fill('35')
+  await page.getByLabel('Distance, in km').fill('100')
+  await page.getByRole('button', { name: 'Save preferences' }).click()
+  await expect(page.getByText('Your preferences are saved.')).toBeVisible()
+  await expectFrame(page)
+
+  const cards = page.getByRole('article')
+  const ages = async () => (await cards.getByRole('heading').allInnerTexts()).map((text) => Number(text.split(', ')[1]))
+  await page.getByRole('link', { name: 'Meet', exact: true }).click()
+  await expect(cards.first()).toBeVisible()
+  expect((await ages()).every((age) => age >= 30 && age <= 35)).toBe(true)
+  await expect(page).toHaveURL('/browse')
+  await expectFrame(page)
+
+  // The filters show them, and changing one counts only here.
+  await page.getByRole('button', { name: 'Filters' }).click()
+  await expect(page.getByLabel('Oldest age')).toHaveValue('35')
+  await page.getByLabel('Youngest age').fill('')
+  await page.getByLabel('Oldest age').fill('')
+  await page.getByRole('button', { name: 'Apply filters' }).click()
+  await expect.poll(async () => (await ages()).some((age) => age < 30 || age > 35)).toBe(true)
+  await expect(page.getByLabel('Oldest age')).toHaveValue('')
+  await expect(page.getByLabel('Distance, in km')).toHaveValue('100')
+  await page.getByRole('button', { name: 'Back to my preferences' }).click()
+  await expect(page).toHaveURL('/browse')
+  await expect(page.getByLabel('Oldest age')).toHaveValue('35')
+
+  // The search is a question of its own.
+  await page.getByRole('link', { name: 'Search', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Search' })).toBeVisible()
+  await expect(page.getByLabel('Oldest age')).toHaveValue('')
+})

@@ -80,7 +80,7 @@ func (l *Logins) Unlink(ctx context.Context, account domain.Account, provider st
 		return err
 	}
 	if account.PasswordHash == "" && len(linked) == 1 && slices.Contains(linked, provider) {
-		return domain.NewError(domain.KindConflict, "This is your only way to sign in. Set a password first, with “Forgotten your password?” on the sign-in page.")
+		return domain.NewError(domain.KindConflict, "This is your only way to sign in. Set a password first, with “Forgot your password?” on the sign-in page.")
 	}
 	return l.Store.Unlink(ctx, account.ID, provider)
 }
