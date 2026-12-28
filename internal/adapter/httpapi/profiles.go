@@ -52,6 +52,7 @@ type ownProfile struct {
 	Bio       string          `json:"bio"`
 	Tags      []string        `json:"tags"`
 	Location  *locationBody   `json:"location"`
+	OnMap     bool            `json:"onMap"`
 	Photos    []string        `json:"photos"`
 	Fame      int             `json:"fame"`
 	Missing   []string        `json:"missing"`
@@ -67,7 +68,7 @@ func (s *server) sendProfile(w http.ResponseWriter, r *http.Request, account dom
 	body := ownProfile{
 		Username: p.Account.Username, FirstName: p.Account.FirstName, LastName: p.Account.LastName, Email: p.Account.Email,
 		Age: domain.Age(p.Account.BirthDate, s.now()), Gender: p.Details.Gender, Seeks: p.Details.Seeks,
-		Bio: p.Details.Bio, Tags: p.Details.Tags, Photos: p.PhotoIDs, Fame: domain.Fame(p.Squishers, p.Visitors), Missing: p.Missing(),
+		Bio: p.Details.Bio, Tags: p.Details.Tags, OnMap: p.Mapped, Photos: p.PhotoIDs, Fame: domain.Fame(p.Squishers, p.Visitors), Missing: p.Missing(),
 	}
 	if l := p.Location; l != nil {
 		body.Location = &locationBody{placeBody{l.Place.ID, l.Place.Label()}, l.GPS}
@@ -133,6 +134,17 @@ func (s *server) changeEmail(w http.ResponseWriter, r *http.Request) error {
 	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil
+}
+
+func (s *server) showOnMap(w http.ResponseWriter, r *http.Request, a domain.Account) error {
+	var in struct{ Shown bool }
+	if err := readJSON(w, r, &in); err != nil {
+		return err
+	}
+	if err := s.profiles.ShowOnMap(r.Context(), a.ID, in.Shown); err != nil {
+		return err
+	}
+	return s.sendProfile(w, r, a)
 }
 
 func (s *server) setLocation(w http.ResponseWriter, r *http.Request, a domain.Account) error {

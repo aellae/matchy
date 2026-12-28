@@ -59,6 +59,20 @@ func (p *Profiles) UsePosition(ctx context.Context, accountID string, point doma
 	return p.Store.SaveLocation(ctx, accountID, domain.Location{Place: place, Point: point, GPS: true}, &now)
 }
 
+// ShowOnMap puts someone on the map, or takes them off.
+func (p *Profiles) ShowOnMap(ctx context.Context, accountID string, shown bool) error {
+	var consent *time.Time
+	if shown {
+		now := p.Now()
+		consent = &now
+	}
+	saved, err := p.Store.SaveMapConsent(ctx, accountID, consent)
+	if err == nil && !saved {
+		return domain.NewError(domain.KindInvalid, "Tell us where you are first.")
+	}
+	return err
+}
+
 // RemoveLocation forgets where someone is.
 func (p *Profiles) RemoveLocation(ctx context.Context, accountID string) error {
 	return p.Store.RemoveLocation(ctx, accountID)

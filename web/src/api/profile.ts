@@ -18,6 +18,8 @@ export type OwnProfile = {
   bio: string
   tags: string[]
   location: { place: Place; gps: boolean } | null
+  /** Whether others can find you on the map. */
+  onMap: boolean
   /** The profile picture comes first. */
   photos: string[]
   /** From 0 to 100. Everyone can see it. */
@@ -40,6 +42,8 @@ export const setPlace = (placeId: number) => change('PUT', '/location', { placeI
 export const setPosition = (latitude: number, longitude: number) =>
   change('PUT', '/location', { latitude, longitude })
 export const removeLocation = () => change('DELETE', '/location')
+
+export const showOnMap = (shown: boolean) => change('PUT', '/map', { shown })
 
 export const addPhoto = (file: Blob) => change('POST', '/photos', file)
 export const removePhoto = (id: string) => change('DELETE', `/photos/${id}`)

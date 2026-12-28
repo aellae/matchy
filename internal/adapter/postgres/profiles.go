@@ -29,7 +29,7 @@ func (s Profiles) Get(ctx context.Context, accountID string) (domain.Profile, er
 	a := &p.Account
 	err := s.Pool.QueryRow(ctx, `
 		SELECT `+accountColumns+`, COALESCE(p.gender, ''), p.bio,
-			p.latitude, p.longitude, p.gps_consent_at IS NOT NULL, pl.id, pl.name, pl.region, pl.country,
+			p.latitude, p.longitude, p.gps_consent_at IS NOT NULL, p.map_consent_at IS NOT NULL, pl.id, pl.name, pl.region, pl.country,
 			ARRAY(SELECT gender FROM profile_seeks WHERE user_id = u.id ORDER BY gender),
 			ARRAY(SELECT t.name FROM profile_tags pt JOIN tags t ON t.id = pt.tag_id WHERE pt.user_id = u.id ORDER BY t.name),
 			ARRAY(SELECT id::text FROM photos WHERE user_id = u.id ORDER BY position, id),
@@ -37,7 +37,7 @@ func (s Profiles) Get(ctx context.Context, accountID string) (domain.Profile, er
 		FROM users u JOIN profiles p ON p.user_id = u.id LEFT JOIN places pl ON pl.id = p.place_id
 		WHERE u.id = $1`, accountID).Scan(
 		&a.ID, &a.Username, &a.Email, &a.FirstName, &a.LastName, &a.BirthDate, &a.PasswordHash, &a.Confirmed,
-		&p.Details.Gender, &p.Details.Bio, &lat, &lon, &gps, &placeID, &name, &region, &country,
+		&p.Details.Gender, &p.Details.Bio, &lat, &lon, &gps, &p.Mapped, &placeID, &name, &region, &country,
 		&p.Details.Seeks, &p.Details.Tags, &p.PhotoIDs, &p.Squishers, &p.Visitors)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return p, errNoAccount
@@ -94,9 +94,16 @@ func (s Profiles) SaveLocation(ctx context.Context, accountID string, l domain.L
 
 // RemoveLocation implements port.Profiles.
 func (s Profiles) RemoveLocation(ctx context.Context, accountID string) error {
-	_, err := s.Pool.Exec(ctx, `UPDATE profiles SET latitude = NULL, longitude = NULL, place_id = NULL, gps_consent_at = NULL
+	_, err := s.Pool.Exec(ctx, `UPDATE profiles SET latitude = NULL, longitude = NULL, place_id = NULL, gps_consent_at = NULL, map_consent_at = NULL
 		WHERE user_id = $1`, accountID)
 	return err
+}
+
+// SaveMapConsent implements port.Profiles.
+func (s Profiles) SaveMapConsent(ctx context.Context, accountID string, consent *time.Time) (bool, error) {
+	done, err := s.Pool.Exec(ctx, `UPDATE profiles SET map_consent_at = $2
+		WHERE user_id = $1 AND ($2::timestamptz IS NULL OR place_id IS NOT NULL)`, accountID, consent)
+	return done.RowsAffected() > 0, err
 }
 
 // AddPhoto implements port.Profiles.

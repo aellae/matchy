@@ -50,6 +50,14 @@ func AddDemo(ctx context.Context, pool *pgxpool.Pool, people []domain.Profile, n
 	return added, err
 }
 
+// AddDemoToMap puts two in three demo people on the map.
+func AddDemoToMap(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
+	_, err := pool.Exec(ctx, `UPDATE profiles p SET map_consent_at = $1 FROM users u
+		WHERE u.id = p.user_id AND u.email LIKE '%@demo.example' AND p.place_id IS NOT NULL
+			AND p.map_consent_at IS NULL AND ascii(right(md5(u.username::text), 1)) % 3 > 0`, now)
+	return err
+}
+
 // ExistingPhotos returns which of these pictures belong to a profile.
 func ExistingPhotos(ctx context.Context, pool *pgxpool.Pool, ids []string) (map[string]bool, error) {
 	rows, err := pool.Query(ctx, `SELECT id::text FROM photos WHERE id = ANY($1::text[]::uuid[])`, ids)

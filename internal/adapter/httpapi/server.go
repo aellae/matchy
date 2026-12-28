@@ -98,6 +98,9 @@ func New(o Options) http.Handler {
 		"GET /api/suggestions": s.signedIn(s.suggestions),
 		"GET /api/search":      s.signedIn(s.search),
 
+		"GET /api/map":         s.signedIn(s.showMap),
+		"PUT /api/profile/map": s.signedIn(s.showOnMap),
+
 		"GET /api/people/{username}":           s.signedIn(s.sendStranger),
 		"POST /api/people/{username}/visits":   s.toward(s.people.Visit),
 		"PUT /api/people/{username}/squish":    s.toward(s.people.Squish),

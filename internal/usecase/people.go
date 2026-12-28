@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"matchy/internal/domain"
@@ -74,6 +75,29 @@ func (p *People) find(ctx context.Context, accountID string, q domain.PeopleQuer
 	start := min(max(offset, 0), len(all))
 	found.Total, found.People = len(all), all[start:min(start+PageSize, len(all))]
 	return found, nil
+}
+
+// Map lists everyone who fits and chose to appear on the map, and the place the
+// viewer is at.
+func (p *People) Map(ctx context.Context, accountID string) ([]domain.Person, domain.Place, error) {
+	viewer, err := p.viewer(ctx, accountID)
+	if err != nil {
+		return nil, domain.Place{}, err
+	}
+	home, err := p.Profiles.Place(ctx, viewer.Location.Place.ID)
+	if err != nil {
+		return nil, home, err
+	}
+	candidates, err := p.Store.Candidates(ctx, accountID, true)
+	if err != nil {
+		return nil, home, err
+	}
+	candidates = slices.DeleteFunc(candidates, func(c domain.Candidate) bool { return !c.Mapped })
+	everyone, err := domain.PeopleQuery{}.Clean()
+	if err != nil {
+		return nil, home, err
+	}
+	return everyone.Choose(viewer, nil, candidates, p.Now()), home, nil
 }
 
 // Seen is a whole profile, seen from where the viewer stands.

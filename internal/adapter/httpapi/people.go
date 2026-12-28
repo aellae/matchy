@@ -105,6 +105,36 @@ func (s *server) suggestions(w http.ResponseWriter, r *http.Request, a domain.Ac
 	return nil
 }
 
+type mapPoint struct {
+	Latitude  float64 `json:"latitude"`
+	Longitude float64 `json:"longitude"`
+}
+
+// mappedBody is someone on the map. The point is domain.Candidate.OnMap, the
+// only coordinates of others that ever leave the server.
+type mappedBody struct {
+	personBody
+	mapPoint
+}
+
+type mapBody struct {
+	Home   mapPoint     `json:"home"`
+	People []mappedBody `json:"people"`
+}
+
+func (s *server) showMap(w http.ResponseWriter, r *http.Request, a domain.Account) error {
+	people, home, err := s.people.Map(r.Context(), a.ID)
+	if err != nil {
+		return err
+	}
+	body := mapBody{mapPoint(home.Point), make([]mappedBody, len(people))}
+	for i, p := range people {
+		body.People[i] = mappedBody{newPersonBody(p), mapPoint(p.OnMap())}
+	}
+	writeJSON(s.log, w, http.StatusOK, body)
+	return nil
+}
+
 func (s *server) search(w http.ResponseWriter, r *http.Request, a domain.Account) error {
 	q, near, offset, err := readPeopleQuery(r)
 	if err != nil {

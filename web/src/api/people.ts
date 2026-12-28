@@ -29,6 +29,11 @@ export const findPeople = (list: 'suggestions' | 'search', query: URLSearchParam
   return api<Found>(`/${list}?${params}`, { signal })
 }
 
+/** Someone on the map, at a shifted point in their area. */
+export type Mapped = Person & { latitude: number; longitude: number }
+export type PeopleMap = { home: { latitude: number; longitude: number }; people: Mapped[] }
+export const getMap = (signal?: AbortSignal) => api<PeopleMap>('/map', { signal })
+
 /** A whole profile of someone else. */
 export type Stranger = Person & {
   lastName: string

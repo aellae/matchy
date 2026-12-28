@@ -22,7 +22,11 @@ type Profiles interface {
 	SaveDetails(ctx context.Context, accountID string, details domain.Details) error
 	// SaveLocation stores a location. consent is nil unless it came from GPS.
 	SaveLocation(ctx context.Context, accountID string, location domain.Location, consent *time.Time) error
+	// RemoveLocation also takes the person off the map.
 	RemoveLocation(ctx context.Context, accountID string) error
+	// SaveMapConsent puts someone on the map, or takes them off with nil. It
+	// returns false for someone without a location.
+	SaveMapConsent(ctx context.Context, accountID string, consent *time.Time) (bool, error)
 
 	AddPhoto(ctx context.Context, accountID, photoID string) error
 	RemovePhoto(ctx context.Context, accountID, photoID string) error

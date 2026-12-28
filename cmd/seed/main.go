@@ -106,6 +106,9 @@ func seed(ctx context.Context, pool *pgxpool.Pool, files *photos.Store, count in
 	if err := postgres.AddDemoVisits(ctx, pool, visits(all), now); err != nil {
 		return done, err
 	}
+	if err := postgres.AddDemoToMap(ctx, pool, now); err != nil {
+		return done, err
+	}
 
 	// The rows come first and the files follow. If this stops halfway, or if the
 	// site moves to another folder, the next run draws what is missing.

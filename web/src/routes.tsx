@@ -12,6 +12,7 @@ import { PeoplePage } from './pages/people/PeoplePage'
 import { ActivityPage } from './pages/activity/ActivityPage'
 import { NotificationsPage } from './pages/activity/NotificationsPage'
 import { ChatPage } from './pages/chat/ChatPage'
+import { MapPage } from './pages/map/MapPage'
 import { PersonPage } from './pages/people/PersonPage'
 import { ProfilePage } from './pages/profile/ProfilePage'
 import { useSession } from './session/session'
@@ -51,6 +52,7 @@ export const routes: RouteObject[] = [
             children: [
               { path: '/profile', element: <ProfilePage /> },
               { path: '/people/:username', element: <PersonPage /> },
+              { path: '/map', element: <MapPage /> },
               { path: '/activity', element: <ActivityPage /> },
               { path: '/news', element: <NotificationsPage /> },
               { path: '/chat/:username?', element: <ChatPage /> },

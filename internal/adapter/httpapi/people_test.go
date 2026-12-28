@@ -115,3 +115,55 @@ func TestFameCountsPeopleOnce(t *testing.T) {
 		t.Errorf("a blocked pair must not count: %d, want 20", got)
 	}
 }
+
+func TestMap(t *testing.T) {
+	s := newSite(t)
+	anna := s.person("anna", "woman", 1, "man")
+	show := func(b *browser, shown bool) {
+		t.Helper()
+		b.want(200, "PUT", "/api/profile/map", anything{"shown": shown})
+	}
+	bob := s.person("bob", "man", 2)
+	s.person("hidden", "man", 2)
+	for _, p := range []*browser{bob, s.person("gay", "man", 2, "man"), s.person("blocker", "man", 2), s.person("squished", "man", 2)} {
+		show(p, true)
+	}
+	s.squish("anna", "squished")
+	s.exec(`INSERT INTO blocks VALUES (` + idOf + `'blocker'), ` + idOf + `'anna'), now())`)
+
+	look := func() map[string]mapPoint {
+		t.Helper()
+		var body mapBody
+		if err := json.Unmarshal(anna.want(200, "GET", "/api/map", nil).Body.Bytes(), &body); err != nil {
+			t.Fatal(err)
+		}
+		found := map[string]mapPoint{}
+		for _, p := range body.People {
+			found[p.Username] = p.mapPoint
+		}
+		return found
+	}
+	first := look()
+	if len(first) != 2 || first["bob"] == first["squished"] {
+		t.Fatalf("on the map: %v", first)
+	}
+	// The same place gives the same point, however bob got there: neither his
+	// position nor asking again reveals more.
+	show(bob, false)
+	if _, there := look()["bob"]; there {
+		t.Error("bob left the map and is still on it")
+	}
+	show(bob, true)
+	s.exec(`UPDATE profiles SET latitude = latitude + 0.01, gps_consent_at = now() WHERE user_id = ` + idOf + `'bob')`)
+	if again := look()["bob"]; again != first["bob"] {
+		t.Errorf("bob moved from %v to %v", first["bob"], again)
+	}
+	// Without a location there is nothing to show, and the consent ends.
+	bob.want(200, "DELETE", "/api/profile/location", nil)
+	bob.want(422, "PUT", "/api/profile/map", anything{"shown": true})
+	bob.want(200, "PUT", "/api/profile/location", anything{"placeId": 2})
+	if _, there := look()["bob"]; there {
+		t.Error("removing the location did not end the consent")
+	}
+	s.member("empty").want(403, "GET", "/api/map", nil)
+}

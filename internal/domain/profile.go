@@ -81,6 +81,8 @@ type Profile struct {
 	Account  Account
 	Details  Details
 	Location *Location
+	// Mapped says that this person chose to appear on the map.
+	Mapped bool
 	// PhotoIDs starts with the profile picture.
 	PhotoIDs []string
 	// Squishers and Visitors count different people, for Fame.

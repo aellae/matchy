@@ -34,12 +34,14 @@ var candidateColumns = `u.id::text, u.username::text, u.first_name, u.birth_date
 	ARRAY(SELECT t.name FROM profile_tags pt JOIN tags t ON t.id = pt.tag_id WHERE pt.user_id = u.id ORDER BY t.name),
 	` + fameColumns + `,
 	EXISTS (SELECT FROM squishes WHERE squisher_id = $1 AND squished_id = u.id),
-	EXISTS (SELECT FROM squishes WHERE squisher_id = u.id AND squished_id = $1)`
+	EXISTS (SELECT FROM squishes WHERE squisher_id = u.id AND squished_id = $1),
+	p.map_consent_at IS NOT NULL, p.map_north_km, p.map_east_km`
 
 func candidateFields(c *domain.Candidate) []any {
 	return []any{&c.ID, &c.Username, &c.FirstName, &c.BirthDate, &c.Gender,
 		&c.Place.ID, &c.Place.Name, &c.Place.Region, &c.Place.Country, &c.Place.Point.Latitude, &c.Place.Point.Longitude,
-		&c.PhotoID, &c.Tags, &c.Squishers, &c.Visitors, &c.Squished, &c.SquishedYou}
+		&c.PhotoID, &c.Tags, &c.Squishers, &c.Visitors, &c.Squished, &c.SquishedYou,
+		&c.Mapped, &c.Shift.NorthKm, &c.Shift.EastKm}
 }
 
 // complete is the same rule as Profile.Missing.

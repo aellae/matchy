@@ -36,6 +36,9 @@ type Candidate struct {
 	Squishers, Visitors int
 	// Squished says that the viewer squished them, SquishedYou the opposite.
 	Squished, SquishedYou bool
+	// Mapped says that they chose to appear on the map.
+	Mapped bool
+	Shift  Shift
 }
 
 // Person is a candidate seen from where the viewer stands.

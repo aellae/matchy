@@ -8,7 +8,7 @@ A dating website where two mochi meet, squish together and become a heart. Peopl
 
 This is the 42 school project **Web Matcha**, based on version 6.2 of the subject ([en.subject.pdf](en.subject.pdf)). It covers the whole mandatory part and all five bonuses.
 
-> **Status:** the whole mandatory part works and is tested: steps 1 to 10. Of the bonuses, signing in with 42 and Google and the photo gallery work too: steps 11 and 12 of 15. The rest of this document describes the finished project, and the [roadmap](#roadmap) shows what works.
+> **Status:** the whole mandatory part works and is tested: steps 1 to 10. Of the bonuses, signing in with 42 and Google, the photo gallery and the map work too: steps 11 to 13 of 15. The rest of this document describes the finished project, and the [roadmap](#roadmap) shows what works.
 
 ## Contents
 
@@ -115,6 +115,7 @@ GPS, camera and microphone only work over HTTPS or on `localhost`. To test from 
 | Real time | WebSocket with `coder/websocket` | One connection for chat, notifications, online status and call setup |
 | Client | React and TypeScript, built with Vite | Allowed by the subject |
 | Styling | Tailwind, with our own theme | Quick layout. The painted shapes are plain CSS and images |
+| Map | Our own, with tiles from OpenStreetMap | A few formulas in [mercator.ts](web/src/pages/map/mercator.ts) instead of a library |
 | Images | Go's `image` packages | Decode and re-encode every upload |
 | Email | Go's `net/smtp`, with Mailpit locally | Nothing leaves your machine during development |
 | Tests | Go's `testing`, Vitest and Playwright | Rules, SQL, client and real browsers |
@@ -235,7 +236,7 @@ A dating profile reveals sexual orientation and location, so:
 - GPS is used only after a clear yes, and the choice can be withdrawn.
 - Other people see a distance and an area, never coordinates.
 - Location data inside uploaded pictures is removed.
-- The map is opt-in and shows an approximate point.
+- The map is a separate choice, off by default. It shows people at a fixed random distance from the middle of their area, which is public, and never starts from their position. OpenStreetMap draws it, so its servers see the address of whoever looks and the area they look at. The page says so.
 - Email addresses are never shown to other users.
 
 ## Design
@@ -283,7 +284,7 @@ A box is ticked only when the feature works and is tested.
 
 - [x] **11. Sign in with 42 and Google**
 - [x] **12. Photo gallery and editing**
-- [ ] **13. Map**
+- [x] **13. Map**
 - [ ] **14. Video and audio calls**
 - [ ] **15. Dates**
 

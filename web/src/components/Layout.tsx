@@ -11,6 +11,7 @@ import { Notice } from './Notice'
 const places = [
   { to: '/browse', label: 'Meet' },
   { to: '/search', label: 'Search' },
+  { to: '/map', label: 'Map' },
   { to: '/activity', label: 'Activity' },
   { to: '/chat', label: 'Chat', count: 'messages' },
   { to: '/news', label: 'News', count: 'notifications' },
@@ -73,7 +74,7 @@ export function Layout({ children }: { children: ReactNode }) {
           )}
         </nav>
         {user && (
-          <nav aria-label="Main" className="order-last flex w-full flex-wrap gap-x-4 sm:gap-x-5 md:order-none md:w-auto md:flex-1">
+          <nav aria-label="Main" className="order-last flex w-full flex-wrap gap-x-3 text-sm sm:gap-x-5 sm:text-base md:order-none md:w-auto md:flex-1">
             {places.map(({ to, label, ...rest }) => {
               const count = 'count' in rest ? rest.count : undefined
               return (
