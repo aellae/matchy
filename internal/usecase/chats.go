@@ -21,22 +21,10 @@ func (c *Chats) List(ctx context.Context, accountID string) ([]domain.Chat, erro
 	return c.Store.List(ctx, accountID)
 }
 
-// match returns the id of someone this person may talk to.
-func (c *Chats) match(ctx context.Context, accountID, username string) (string, error) {
-	if !domain.ValidUsername(username) {
-		return "", domain.ErrNoPerson
-	}
-	other, err := c.People.Store.Look(ctx, accountID, username)
-	if err != nil {
-		return "", err
-	}
-	return other.ID, other.Relation.MayTalk()
-}
-
 // Messages returns messages before the given one, newest first. more is true
 // when there are older ones.
 func (c *Chats) Messages(ctx context.Context, accountID, username string, before int64) (messages []domain.Message, more bool, err error) {
-	otherID, err := c.match(ctx, accountID, username)
+	otherID, err := c.People.match(ctx, accountID, username)
 	if err != nil {
 		return nil, false, err
 	}
@@ -59,7 +47,7 @@ func (c *Chats) Say(ctx context.Context, actor domain.Account, username, text st
 
 // MarkRead marks what the other wrote as seen, up to a message.
 func (c *Chats) MarkRead(ctx context.Context, accountID, username string, upTo int64) error {
-	otherID, err := c.match(ctx, accountID, username)
+	otherID, err := c.People.match(ctx, accountID, username)
 	if err != nil {
 		return err
 	}

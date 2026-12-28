@@ -64,7 +64,7 @@ type site struct {
 	outbox  *outbox
 	uploads string
 	now     time.Time
-	logs    *bytes.Buffer
+	logs    *logBook
 	count   func(query string, args ...any) int
 	exec    func(query string, args ...any)
 }
@@ -79,7 +79,7 @@ func newSite(t *testing.T) *site {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &site{t: t, outbox: &outbox{}, now: time.Now(), logs: &bytes.Buffer{}}
+	s := &site{t: t, outbox: &outbox{}, now: time.Now(), logs: &logBook{}}
 	clock := func() time.Time { return s.now }
 	log := slog.New(slog.NewTextHandler(s.logs, nil))
 	peopleStore := postgres.People{Pool: pool}
@@ -105,7 +105,7 @@ func newSite(t *testing.T) *site {
 			t.Fatal(err)
 		}
 	}
-	s.h = New(Options{Profiles: profiles, People: people, Hub: hub, Logins: &usecase.Logins{Store: postgres.Logins{Pool: pool}, Accounts: accounts, OAuth: s.fortyTwo()}, Chats: &usecase.Chats{Store: postgres.Chats{Pool: pool}, People: people}, Log: log, BaseURL: testURL, Accounts: accounts,
+	s.h = New(Options{Calls: &usecase.Calls{People: people}, Profiles: profiles, People: people, Hub: hub, Logins: &usecase.Logins{Store: postgres.Logins{Pool: pool}, Accounts: accounts, OAuth: s.fortyTwo()}, Chats: &usecase.Chats{Store: postgres.Chats{Pool: pool}, People: people}, Log: log, BaseURL: testURL, Accounts: accounts,
 		Now: clock, Ping: pool.Ping, Web: fstest.MapFS{}})
 	s.count = func(query string, args ...any) int {
 		t.Helper()
@@ -116,6 +116,24 @@ func newSite(t *testing.T) *site {
 		return n
 	}
 	return s
+}
+
+// logBook collects the log. Sockets write to it while a test reads.
+type logBook struct {
+	mu   sync.Mutex
+	text bytes.Buffer
+}
+
+func (l *logBook) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.text.Write(p)
+}
+
+func (l *logBook) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.text.String()
 }
 
 // browser keeps a cookie and a CSRF token, like the client does.

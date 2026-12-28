@@ -64,6 +64,9 @@ const (
 	EventChanged EventKind = "changed"
 	// EventMessage carries a message of the chat with Username.
 	EventMessage EventKind = "message"
+	// EventCall carries a step of a call. It is the one event that isn't stored:
+	// a call that nobody hears is over.
+	EventCall EventKind = "call"
 )
 
 // Event is news for the open pages of one person. Everything in it is already
@@ -73,6 +76,7 @@ type Event struct {
 	Username     string
 	Notification *domain.Notification
 	Message      *domain.Message
+	Signal       *domain.Signal
 }
 
 // Live reaches people who have the site open.

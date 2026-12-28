@@ -14,7 +14,7 @@ export class ApiError extends Error {
   }
 }
 
-type Options = { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; signal?: AbortSignal }
+type Options = { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; signal?: AbortSignal; keepalive?: boolean }
 
 let csrfToken = ''
 /** Remembers the token that proves a change comes from our own page. */
@@ -32,13 +32,15 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
  * down or something other than our server answers. A cancelled request keeps its
  * AbortError, because nobody is waiting for it any more.
  */
-export async function api<T>(path: string, { method = 'GET', body, signal }: Options = {}): Promise<T> {
+export async function api<T>(path: string, { method = 'GET', body, signal, keepalive }: Options = {}): Promise<T> {
   let status: number
   let text: string
   try {
     const response = await fetch(`/api${path}`, {
       method,
       signal,
+      // Finishes even if the page closes.
+      keepalive,
       headers: {
         // A file names its own type.
         ...(body !== undefined && !(body instanceof Blob) && { 'Content-Type': 'application/json' }),

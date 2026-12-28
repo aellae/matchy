@@ -23,7 +23,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     // The count always comes from the server, so it can't drift.
     const count = () => getUnread().then((unread) => current && setUnread(unread), () => {})
     const disconnect = connect((event) => {
-      void count()
+      if (event.kind !== 'call') void count()
       for (const listener of listeners.current) listener(event)
     })
     return () => {

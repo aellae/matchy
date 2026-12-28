@@ -106,7 +106,8 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	srv := &http.Server{
 		Addr: fmt.Sprintf(":%d", cfg.Port),
 		Handler: httpapi.New(httpapi.Options{
-			Log: log, BaseURL: cfg.BaseURL, RateLimitScale: cfg.RateLimitScale, Accounts: accounts, Profiles: profiles, People: people, Hub: hub, Logins: logins, Chats: &usecase.Chats{Store: postgres.Chats{Pool: pool}, People: people}, Now: time.Now,
+			Calls: &usecase.Calls{People: people, TURNURL: cfg.TURNURL, TURNSecret: cfg.TURNSecret},
+			Log:   log, BaseURL: cfg.BaseURL, RateLimitScale: cfg.RateLimitScale, Accounts: accounts, Profiles: profiles, People: people, Hub: hub, Logins: logins, Chats: &usecase.Chats{Store: postgres.Chats{Pool: pool}, People: people}, Now: time.Now,
 			Web: os.DirFS(cfg.WebDir), Ping: pool.Ping,
 		}),
 		// Slow or idle connections must not pile up.

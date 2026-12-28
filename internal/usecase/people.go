@@ -134,10 +134,11 @@ func (p *People) act(ctx context.Context, actor domain.Account, username string,
 	if !domain.ValidUsername(username) {
 		return port.Acted{}, domain.ErrNoPerson
 	}
-	changed := false
+	changed, ended := false, false
 	done, err := p.Store.Act(ctx, actor.ID, username, p.Now(), func(r domain.Relation) (domain.Outcome, error) {
 		o, err := decide(r)
 		changed = o.Squish || o.Unsquish || o.Block
+		ended = r.Match() && (o.Unsquish || o.Block)
 		return o, err
 	})
 	if err != nil {
@@ -154,10 +155,29 @@ func (p *People) act(ctx context.Context, actor domain.Account, username string,
 		p.Live.Send(done.OtherID, port.Event{Kind: port.EventNotification, Username: n.Username, Notification: n})
 	}
 	if changed {
+		// A call can't outlive the match. The pages also hear it from here, so
+		// that it doesn't depend on what the other browser does.
+		end := &domain.Signal{Kind: domain.SignalEnd}
+		if ended {
+			p.Live.Send(done.OtherID, port.Event{Kind: port.EventCall, Username: actor.Username, Signal: end})
+			p.Live.Send(actor.ID, port.Event{Kind: port.EventCall, Username: username, Signal: end})
+		}
 		p.Live.Send(done.OtherID, port.Event{Kind: port.EventChanged, Username: actor.Username})
 		p.Live.Send(actor.ID, port.Event{Kind: port.EventChanged, Username: username})
 	}
 	return done, nil
+}
+
+// match returns the id of someone this person may talk to.
+func (p *People) match(ctx context.Context, accountID, username string) (string, error) {
+	if !domain.ValidUsername(username) {
+		return "", domain.ErrNoPerson
+	}
+	other, err := p.Store.Look(ctx, accountID, username)
+	if err != nil {
+		return "", err
+	}
+	return other.ID, other.Relation.MayTalk()
 }
 
 // Visit records a look at someone's profile.

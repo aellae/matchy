@@ -1,5 +1,14 @@
 import { defineConfig, devices } from '@playwright/test'
 
+// Browsers bring a camera and a microphone for tests: moving colours and beeps.
+const chrome = {
+  ...devices['Desktop Chrome'],
+  launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
+}
+const firefox = {
+  ...devices['Desktop Firefox'],
+  launchOptions: { firefoxUserPrefs: { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true } },
+}
 const phone = { width: 375, height: 740 }
 
 export default defineConfig({
@@ -8,10 +17,10 @@ export default defineConfig({
   reporter: 'list',
   use: { baseURL: 'http://localhost:3142', trace: 'retain-on-failure' },
   projects: [
-    { name: 'chrome', use: devices['Desktop Chrome'] },
-    { name: 'chrome-phone', use: { ...devices['Desktop Chrome'], viewport: phone } },
-    { name: 'firefox', use: devices['Desktop Firefox'] },
-    { name: 'firefox-phone', use: { ...devices['Desktop Firefox'], viewport: phone } },
+    { name: 'chrome', use: chrome },
+    { name: 'chrome-phone', use: { ...chrome, viewport: phone } },
+    { name: 'firefox', use: firefox },
+    { name: 'firefox-phone', use: { ...firefox, viewport: phone } },
   ],
   webServer: [{
     command: './tmp/api-e2e serve',

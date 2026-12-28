@@ -8,7 +8,7 @@ A dating website where two mochi meet, squish together and become a heart. Peopl
 
 This is the 42 school project **Web Matcha**, based on version 6.2 of the subject ([en.subject.pdf](en.subject.pdf)). It covers the whole mandatory part and all five bonuses.
 
-> **Status:** the whole mandatory part works and is tested: steps 1 to 10. Of the bonuses, signing in with 42 and Google, the photo gallery and the map work too: steps 11 to 13 of 15. The rest of this document describes the finished project, and the [roadmap](#roadmap) shows what works.
+> **Status:** the whole mandatory part works and is tested: steps 1 to 10. So do four of the five bonuses: steps 11 to 14 of 15. The rest of this document describes the finished project, and the [roadmap](#roadmap) shows what works.
 
 ## Contents
 
@@ -285,7 +285,7 @@ A box is ticked only when the feature works and is tested.
 - [x] **11. Sign in with 42 and Google**
 - [x] **12. Photo gallery and editing**
 - [x] **13. Map**
-- [ ] **14. Video and audio calls**
+- [x] **14. Video and audio calls**
 - [ ] **15. Dates**
 
 ## Credits

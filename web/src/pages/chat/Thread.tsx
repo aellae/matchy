@@ -8,6 +8,7 @@ import { Notice } from '../../components/Notice'
 import { TextLink } from '../../components/TextLink'
 import { when } from '../../components/when'
 import { useAction } from '../../forms/useAction'
+import { useCall } from '../../calls/call'
 import { useLive, useLiveEvents } from '../../live/live'
 import stitches from '../../mochi/assets/heart-stitched.png'
 import { merge } from './merge'
@@ -23,6 +24,7 @@ export function Thread({ chat }: { chat: Chat }) {
   const sending = useAction()
   const loading = useAction()
   const { setUnread } = useLive()
+  const call = useCall()
   const box = useRef<HTMLDivElement>(null)
   /** Whether to follow new messages: not while reading old ones. */
   const follow = useRef(true)
@@ -110,6 +112,9 @@ export function Thread({ chat }: { chat: Chat }) {
         <h2 className="min-w-0 flex-1 truncate text-2xl">
           <Link to={`/people/${username}`}>{firstName}</Link>
         </h2>
+        <Button look="quiet" size="small" aria-label={`Call ${firstName}`} onClick={() => call(chat)}>
+          Call
+        </Button>
         <img src={stitches} alt="" className="size-10 shrink-0" />
       </div>
       <div

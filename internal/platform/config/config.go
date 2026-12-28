@@ -31,6 +31,10 @@ type Config struct {
 	FortyTwoID, FortyTwoSecret, GoogleID, GoogleSecret string
 	FortyTwoURL                                        string
 
+	// TURNURL is an optional relay for calls, and TURNSecret the secret shared
+	// with it.
+	TURNURL, TURNSecret string
+
 	SMTPHost, SMTPUser, SMTPPass string
 	SMTPPort                     int
 	MailFrom                     mail.Address
@@ -52,14 +56,22 @@ func Load(getenv func(string) string) (Config, error) {
 		FortyTwoID:  get("OAUTH_42_ID", ""), FortyTwoSecret: get("OAUTH_42_SECRET", ""),
 		GoogleID: get("OAUTH_GOOGLE_ID", ""), GoogleSecret: get("OAUTH_GOOGLE_SECRET", ""),
 		FortyTwoURL: strings.TrimRight(get("OAUTH_42_URL", "https://api.intra.42.fr"), "/"),
-		SMTPHost:    get("SMTP_HOST", "localhost"),
-		SMTPUser:    get("SMTP_USER", ""),
-		SMTPPass:    get("SMTP_PASS", ""),
+		TURNURL:     get("TURN_URL", ""), TURNSecret: get("TURN_SECRET", ""),
+		SMTPHost: get("SMTP_HOST", "localhost"),
+		SMTPUser: get("SMTP_USER", ""),
+		SMTPPass: get("SMTP_PASS", ""),
 	}
 
 	// Error messages never repeat DATABASE_URL: it contains a password.
 	if cfg.DatabaseURL == "" {
 		errs = append(errs, errors.New("DATABASE_URL is required"))
+	}
+
+	if (cfg.TURNURL == "") != (cfg.TURNSecret == "") {
+		errs = append(errs, errors.New("TURN_URL and TURN_SECRET belong together"))
+	}
+	if u := cfg.TURNURL; u != "" && !strings.HasPrefix(u, "turn:") && !strings.HasPrefix(u, "turns:") {
+		errs = append(errs, errors.New("TURN_URL must look like turn:turn.example.com:3478"))
 	}
 
 	number := func(key, fallback string) int {

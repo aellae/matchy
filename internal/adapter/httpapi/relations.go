@@ -148,6 +148,7 @@ type eventBody struct {
 	Username     string            `json:"username"`
 	Notification *notificationBody `json:"notification,omitempty"`
 	Message      *messageBody      `json:"message,omitempty"`
+	Signal       *signalBody       `json:"signal,omitempty"`
 }
 
 // EncodeEvent writes an event the way the client reads it.
@@ -160,6 +161,9 @@ func EncodeEvent(e port.Event) ([]byte, error) {
 	if e.Message != nil {
 		m := messageBody(*e.Message)
 		body.Message = &m
+	}
+	if e.Signal != nil {
+		body.Signal = &signalBody{Kind: e.Signal.Kind, Call: e.Signal.Call, Video: e.Signal.Video, Description: e.Signal.Description, Mine: e.Signal.Mine}
 	}
 	return json.Marshal(body)
 }

@@ -9,6 +9,8 @@ x-app: &app
     BASE_URL: ${BASE_URL:-http://localhost:3042}
     LOG_LEVEL: ${LOG_LEVEL:-info}
     UPLOAD_DIR: /data/uploads
+    TURN_URL: ${TURN_URL:-}
+    TURN_SECRET: ${TURN_SECRET:-}
     OAUTH_42_ID: ${OAUTH_42_ID:-}
     OAUTH_42_SECRET: ${OAUTH_42_SECRET:-}
     OAUTH_GOOGLE_ID: ${OAUTH_GOOGLE_ID:-}
