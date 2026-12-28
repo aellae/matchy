@@ -72,3 +72,10 @@ export async function complete(page: Page, { gender = 'woman', seeks = [] as str
   const sent = await page.request.post('/api/profile/photos', { headers: { ...headers, 'Content-Type': 'image/png' }, data })
   expect(sent.ok()).toBe(true)
 }
+
+/** Squishes someone, or takes it back, without the page. */
+export async function squish(page: Page, username: string, method: 'PUT' | 'DELETE' = 'PUT') {
+  const { csrfToken } = await (await page.request.get('/api/session')).json()
+  const headers = { 'X-CSRF-Token': csrfToken as string, Origin: 'http://localhost:3142' }
+  expect((await page.request.fetch(`/api/people/${username}/squish`, { method, headers })).ok()).toBe(true)
+}

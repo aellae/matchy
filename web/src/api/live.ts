@@ -1,3 +1,4 @@
+import type { Message } from './chat'
 import { api } from './client'
 
 export type NotificationKind = 'squish' | 'visit' | 'message' | 'match' | 'unmatch'
@@ -15,6 +16,8 @@ export type Unread = { notifications: number; messages: number }
 /** What the server tells open pages. Everything in it can also be loaded. */
 export type LiveEvent =
   | { kind: 'notification'; username: string; notification: Notification }
+  /** A line in the chat with this person, written by either of you. */
+  | { kind: 'message'; username: string; message: Message }
   /** Something about this person changed. Without a name: something of your own. */
   | { kind: 'changed'; username: string }
   /** Sent by the client itself after a pause: events may have been missed. */

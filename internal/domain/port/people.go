@@ -16,6 +16,8 @@ type Acted struct {
 	OtherID string
 	// Notification is the news for the other person, or nil.
 	Notification *domain.Notification
+	// Message is what was sent, as its writer sees it, or nil.
+	Message *domain.Message
 }
 
 // People finds other people for a viewer and stores what happens between them.
@@ -42,6 +44,16 @@ type Notifications interface {
 	Unread(ctx context.Context, accountID string) (domain.Unread, error)
 }
 
+// Chats stores conversations between matches.
+type Chats interface {
+	List(ctx context.Context, accountID string) ([]domain.Chat, error)
+	// Messages returns messages between two people, newest first. before is the
+	// id to start from, or 0.
+	Messages(ctx context.Context, accountID, otherID string, before int64, limit int) ([]domain.Message, error)
+	// MarkRead also marks the notification, once nothing is left to read.
+	MarkRead(ctx context.Context, accountID, otherID string, upTo int64, now time.Time) error
+}
+
 // EventKind says what an event is about.
 type EventKind string
 
@@ -50,6 +62,8 @@ const (
 	EventNotification EventKind = "notification"
 	// EventChanged means that something about Username is different now.
 	EventChanged EventKind = "changed"
+	// EventMessage carries a message of the chat with Username.
+	EventMessage EventKind = "message"
 )
 
 // Event is news for the open pages of one person. Everything in it is already
@@ -58,6 +72,7 @@ type Event struct {
 	Kind         EventKind
 	Username     string
 	Notification *domain.Notification
+	Message      *domain.Message
 }
 
 // Live reaches people who have the site open.

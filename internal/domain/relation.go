@@ -69,6 +69,8 @@ type Outcome struct {
 	// FirstVisit records a visit only if there has never been one.
 	FirstVisit                               bool
 	Squish, Unsquish, Block, Unblock, Report bool
+	// Message is sent to the other person, unless it is empty.
+	Message string
 	// Notify tells the other person, unless it is empty.
 	Notify NotificationKind
 }

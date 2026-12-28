@@ -25,8 +25,9 @@ type Options struct {
 	Profiles *usecase.Profiles
 	People   *usecase.People
 	// Hub keeps the open pages connected.
-	Hub *realtime.Hub
-	Now func() time.Time
+	Hub   *realtime.Hub
+	Chats *usecase.Chats
+	Now   func() time.Time
 	// RateLimitScale multiplies the rate limits. Zero counts as 1.
 	RateLimitScale int
 	// Web holds the built client, with index.html at its root.
@@ -43,6 +44,7 @@ type server struct {
 	profiles *usecase.Profiles
 	people   *usecase.People
 	hub      *realtime.Hub
+	chats    *usecase.Chats
 	now      func() time.Time
 	limits   limits
 	web      fs.FS
@@ -54,7 +56,7 @@ type server struct {
 func New(o Options) http.Handler {
 	s := &server{
 		log: o.Log, baseURL: o.BaseURL, https: strings.HasPrefix(o.BaseURL, "https://"),
-		accounts: o.Accounts, profiles: o.Profiles, people: o.People, hub: o.Hub, now: o.Now, limits: newLimits(o.Now, max(o.RateLimitScale, 1)), web: o.Web, ping: o.Ping, mux: http.NewServeMux(),
+		accounts: o.Accounts, profiles: o.Profiles, people: o.People, hub: o.Hub, chats: o.Chats, now: o.Now, limits: newLimits(o.Now, max(o.RateLimitScale, 1)), web: o.Web, ping: o.Ping, mux: http.NewServeMux(),
 	}
 	for pattern, h := range map[string]handler{
 		"GET /api/health":                 s.health,
@@ -95,6 +97,10 @@ func New(o Options) http.Handler {
 		"GET /api/notifications":               s.signedIn(s.notifications),
 		"POST /api/notifications/read":         s.signedIn(s.readNotifications),
 		"GET /api/unread":                      s.signedIn(s.unread),
+		"GET /api/chats":                       s.signedIn(s.listChats),
+		"GET /api/chats/{username}":            s.signedIn(s.messages),
+		"POST /api/chats/{username}":           s.signedIn(s.say),
+		"POST /api/chats/{username}/read":      s.signedIn(s.readChat),
 		"GET /api/live":                        s.signedIn(s.live),
 	} {
 		s.mux.Handle(pattern, s.handle(h))

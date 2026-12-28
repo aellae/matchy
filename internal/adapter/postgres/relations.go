@@ -88,6 +88,11 @@ func (s People) Act(ctx context.Context, actorID, username string, now time.Time
 		if err := apply(ctx, tx, actorID, otherID, now, outcome); err != nil {
 			return err
 		}
+		if outcome.Message != "" {
+			if done.Message, err = addMessage(ctx, tx, actorID, otherID, outcome.Message, now); err != nil {
+				return err
+			}
+		}
 		if outcome.Notify != "" {
 			done.Notification, err = notify(ctx, tx, otherID, actorID, outcome.Notify, now)
 		}
@@ -212,7 +217,9 @@ func (s Notifications) MarkRead(ctx context.Context, accountID string, ids []int
 // Unread implements port.Notifications.
 func (s Notifications) Unread(ctx context.Context, accountID string) (domain.Unread, error) {
 	var n domain.Unread
-	err := s.Pool.QueryRow(ctx, `SELECT count(*) FROM notifications WHERE user_id = $1 AND read_at IS NULL`, accountID).
-		Scan(&n.Notifications)
+	err := s.Pool.QueryRow(ctx, `SELECT
+		(SELECT count(*) FROM notifications WHERE user_id = $1 AND read_at IS NULL),
+		(SELECT count(*) FROM messages WHERE recipient_id = $1 AND read_at IS NULL AND sender_id IN (SELECT id FROM (`+matches+`) m))`,
+		accountID).Scan(&n.Notifications, &n.Messages)
 	return n, err
 }

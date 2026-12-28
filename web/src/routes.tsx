@@ -10,6 +10,7 @@ import { Crashed, NotFound } from './pages/Problem'
 import { PeoplePage } from './pages/people/PeoplePage'
 import { ActivityPage } from './pages/activity/ActivityPage'
 import { NotificationsPage } from './pages/activity/NotificationsPage'
+import { ChatPage } from './pages/chat/ChatPage'
 import { PersonPage } from './pages/people/PersonPage'
 import { ProfilePage } from './pages/profile/ProfilePage'
 import { useSession } from './session/session'
@@ -51,6 +52,7 @@ export const routes: RouteObject[] = [
               { path: '/people/:username', element: <PersonPage /> },
               { path: '/activity', element: <ActivityPage /> },
               { path: '/news', element: <NotificationsPage /> },
+              { path: '/chat/:username?', element: <ChatPage /> },
               // The keys keep one list from showing for a moment as the other.
               { path: '/browse', element: <PeoplePage key="suggestions" list="suggestions" /> },
               { path: '/search', element: <PeoplePage key="search" list="search" /> },

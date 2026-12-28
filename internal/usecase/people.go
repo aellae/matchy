@@ -106,9 +106,9 @@ func (p *People) Look(ctx context.Context, viewerID, username string) (Seen, boo
 
 // act stores what someone does to another person and tells the open pages of
 // both, once it is stored.
-func (p *People) act(ctx context.Context, actor domain.Account, username string, decide port.Decide) error {
+func (p *People) act(ctx context.Context, actor domain.Account, username string, decide port.Decide) (port.Acted, error) {
 	if !domain.ValidUsername(username) {
-		return domain.ErrNoPerson
+		return port.Acted{}, domain.ErrNoPerson
 	}
 	changed := false
 	done, err := p.Store.Act(ctx, actor.ID, username, p.Now(), func(r domain.Relation) (domain.Outcome, error) {
@@ -117,7 +117,14 @@ func (p *People) act(ctx context.Context, actor domain.Account, username string,
 		return o, err
 	})
 	if err != nil {
-		return err
+		return done, err
+	}
+	if m := done.Message; m != nil {
+		theirs := *m
+		theirs.Mine = false
+		p.Live.Send(done.OtherID, port.Event{Kind: port.EventMessage, Username: actor.Username, Message: &theirs})
+		// The writer may have the chat open in another tab.
+		p.Live.Send(actor.ID, port.Event{Kind: port.EventMessage, Username: username, Message: m})
 	}
 	if n := done.Notification; n != nil {
 		p.Live.Send(done.OtherID, port.Event{Kind: port.EventNotification, Username: n.Username, Notification: n})
@@ -126,7 +133,7 @@ func (p *People) act(ctx context.Context, actor domain.Account, username string,
 		p.Live.Send(done.OtherID, port.Event{Kind: port.EventChanged, Username: actor.Username})
 		p.Live.Send(actor.ID, port.Event{Kind: port.EventChanged, Username: username})
 	}
-	return nil
+	return done, nil
 }
 
 // Visit records a look at someone's profile.
@@ -134,7 +141,8 @@ func (p *People) Visit(ctx context.Context, actor domain.Account, username strin
 	if _, err := p.viewer(ctx, actor.ID); err != nil {
 		return err
 	}
-	return p.act(ctx, actor, username, domain.Relation.Visit)
+	_, err := p.act(ctx, actor, username, domain.Relation.Visit)
+	return err
 }
 
 // Squish likes someone. If they already did the same, it is a match.
@@ -143,29 +151,34 @@ func (p *People) Squish(ctx context.Context, actor domain.Account, username stri
 	if err != nil {
 		return err
 	}
-	return p.act(ctx, actor, username, func(r domain.Relation) (domain.Outcome, error) {
+	_, err = p.act(ctx, actor, username, func(r domain.Relation) (domain.Outcome, error) {
 		return r.Squish(len(viewer.PhotoIDs) > 0)
 	})
+	return err
 }
 
 // Unsquish takes a squish back and ends a match.
 func (p *People) Unsquish(ctx context.Context, actor domain.Account, username string) error {
-	return p.act(ctx, actor, username, domain.Relation.Unsquish)
+	_, err := p.act(ctx, actor, username, domain.Relation.Unsquish)
+	return err
 }
 
 // Block separates two people completely.
 func (p *People) Block(ctx context.Context, actor domain.Account, username string) error {
-	return p.act(ctx, actor, username, domain.Relation.Block)
+	_, err := p.act(ctx, actor, username, domain.Relation.Block)
+	return err
 }
 
 // Unblock ends a block that the actor made.
 func (p *People) Unblock(ctx context.Context, actor domain.Account, username string) error {
-	return p.act(ctx, actor, username, domain.Relation.Unblock)
+	_, err := p.act(ctx, actor, username, domain.Relation.Unblock)
+	return err
 }
 
 // Report records that an account looks fake.
 func (p *People) Report(ctx context.Context, actor domain.Account, username string) error {
-	return p.act(ctx, actor, username, domain.Relation.Report)
+	_, err := p.act(ctx, actor, username, domain.Relation.Report)
+	return err
 }
 
 // Met is someone from a list of encounters.

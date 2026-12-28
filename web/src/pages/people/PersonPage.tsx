@@ -141,6 +141,7 @@ function Shown({ first, hasPicture }: { first: Stranger; hasPicture: boolean }) 
                 Take my squish back
               </Button>
             )}
+            {match && <ButtonLink to={`/chat/${username}`}>Chat</ButtonLink>}
             {match && (
               <Button look="danger" busy={busy} onClick={() => setAsking('end')}>
                 End the match
@@ -238,6 +239,7 @@ function Shown({ first, hasPicture }: { first: Stranger; hasPicture: boolean }) 
               : `You and ${firstName} are two separate mochi again.`}
           </p>
           <div className="flex flex-wrap gap-3">
+            {scene === 'match' && <ButtonLink to={`/chat/${username}`}>Say hello</ButtonLink>}
             <Button look="quiet" onClick={() => setScene(null)}>
               Continue
             </Button>
