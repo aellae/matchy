@@ -60,8 +60,7 @@ func (a *Accounts) Register(ctx context.Context, form domain.Registration) error
 
 	switch err := a.Store.Create(ctx, account, link); {
 	case errors.Is(err, port.ErrUsernameTaken):
-		return &domain.Error{Kind: domain.KindConflict, Message: "This username is taken.",
-			Fields: map[string]string{"username": "This username is taken. Try another one."}}
+		return usernameTaken()
 	case errors.Is(err, port.ErrEmailTaken):
 		owner, err := a.Store.ByEmail(ctx, account.Email)
 		if err != nil {
@@ -74,6 +73,11 @@ func (a *Accounts) Register(ctx context.Context, form domain.Registration) error
 	}
 	a.Mail.Confirm(account, token)
 	return nil
+}
+
+func usernameTaken() error {
+	return &domain.Error{Kind: domain.KindConflict, Message: "This username is taken.",
+		Fields: map[string]string{"username": "This username is taken. Try another one."}}
 }
 
 // ResendConfirmation emails a new link. It never reveals whether it did.

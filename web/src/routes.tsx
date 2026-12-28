@@ -5,6 +5,7 @@ import { Forgotten, Resend } from './pages/accounts/AskForEmail'
 import { Confirm, ConfirmNewEmail, Reset } from './pages/accounts/links'
 import { Register } from './pages/accounts/Register'
 import { SignIn } from './pages/accounts/SignIn'
+import { Welcome } from './pages/accounts/Welcome'
 import { Home } from './pages/Home'
 import { Crashed, NotFound } from './pages/Problem'
 import { PeoplePage } from './pages/people/PeoplePage'
@@ -61,6 +62,7 @@ export const routes: RouteObject[] = [
           {
             element: <ForVisitors />,
             children: [
+              { path: '/welcome', element: <Welcome /> },
               { path: '/join', element: <Register /> },
               { path: '/sign-in', element: <SignIn /> },
               { path: '/forgotten', element: <Forgotten /> },

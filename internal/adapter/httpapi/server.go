@@ -25,9 +25,10 @@ type Options struct {
 	Profiles *usecase.Profiles
 	People   *usecase.People
 	// Hub keeps the open pages connected.
-	Hub   *realtime.Hub
-	Chats *usecase.Chats
-	Now   func() time.Time
+	Hub    *realtime.Hub
+	Chats  *usecase.Chats
+	Logins *usecase.Logins
+	Now    func() time.Time
 	// RateLimitScale multiplies the rate limits. Zero counts as 1.
 	RateLimitScale int
 	// Web holds the built client, with index.html at its root.
@@ -45,6 +46,7 @@ type server struct {
 	people   *usecase.People
 	hub      *realtime.Hub
 	chats    *usecase.Chats
+	logins   *usecase.Logins
 	now      func() time.Time
 	limits   limits
 	web      fs.FS
@@ -56,7 +58,7 @@ type server struct {
 func New(o Options) http.Handler {
 	s := &server{
 		log: o.Log, baseURL: o.BaseURL, https: strings.HasPrefix(o.BaseURL, "https://"),
-		accounts: o.Accounts, profiles: o.Profiles, people: o.People, hub: o.Hub, chats: o.Chats, now: o.Now, limits: newLimits(o.Now, max(o.RateLimitScale, 1)), web: o.Web, ping: o.Ping, mux: http.NewServeMux(),
+		accounts: o.Accounts, profiles: o.Profiles, people: o.People, hub: o.Hub, chats: o.Chats, logins: o.Logins, now: o.Now, limits: newLimits(o.Now, max(o.RateLimitScale, 1)), web: o.Web, ping: o.Ping, mux: http.NewServeMux(),
 	}
 	for pattern, h := range map[string]handler{
 		"GET /api/health":                 s.health,
@@ -69,6 +71,14 @@ func New(o Options) http.Handler {
 		"POST /api/password/forgotten":    s.forgotPassword,
 		"POST /api/password":              s.resetPassword,
 		"POST /api/email/confirm":         s.changeEmail,
+
+		"GET /api/oauth":                        s.providers,
+		"GET /api/oauth/{provider}/start":       s.startOAuth,
+		"GET /api/oauth/{provider}/callback":    s.finishOAuth,
+		"POST /api/oauth/signup":                s.signup,
+		"POST /api/oauth/signup/complete":       s.completeSignup,
+		"GET /api/profile/logins":               s.signedIn(s.listLogins),
+		"DELETE /api/profile/logins/{provider}": s.signedIn(s.unlink),
 
 		"GET /api/profile":                  s.signedIn(s.sendProfile),
 		"PUT /api/profile":                  s.signedIn(s.saveDetails),

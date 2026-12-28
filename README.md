@@ -8,7 +8,7 @@ A dating website where two mochi meet, squish together and become a heart. Peopl
 
 This is the 42 school project **Web Matcha**, based on version 6.2 of the subject ([en.subject.pdf](en.subject.pdf)). It covers the whole mandatory part and all five bonuses.
 
-> **Status:** the whole mandatory part works and is tested: steps 1 to 10 of 15. The bonuses come next. The rest of this document describes the finished project, and the [roadmap](#roadmap) shows what works.
+> **Status:** the whole mandatory part works and is tested: steps 1 to 10. Of the bonuses, signing in with 42 and Google works too: step 11 of 15. The rest of this document describes the finished project, and the [roadmap](#roadmap) shows what works.
 
 ## Contents
 
@@ -172,7 +172,8 @@ e2e/                  browser tests
 | `visits`, `squishes`, `blocks`, `reports`, `mutes` | What people do on each other's profiles. A mute is left by taking back a squish |
 | `messages`, `notifications` | Chat and alerts, with their read state |
 | `places` | Cities and neighbourhoods for manual location, from GeoNames (CC BY 4.0) |
-| `oauth_accounts`, `dates` | Bonus |
+| `oauth_accounts`, `oauth_signups` | Bonus: which account at 42 or Google opens which account here, and new people who still have to choose a username |
+| `dates` | Bonus |
 
 A match isn't stored: it exists when there is a squish in both directions, so the two can never disagree.
 
@@ -280,7 +281,7 @@ A box is ticked only when the feature works and is tested.
 
 ### Bonus
 
-- [ ] **11. Sign in with 42 and Google**
+- [x] **11. Sign in with 42 and Google**
 - [ ] **12. Photo gallery and editing**
 - [ ] **13. Map**
 - [ ] **14. Video and audio calls**

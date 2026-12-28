@@ -38,6 +38,20 @@ var (
 // Check validates the form and returns the account it describes, still without
 // a password hash.
 func (r Registration) Check(now time.Time, common func(string) bool) (Account, error) {
+	a, p := r.check(now)
+	if problem := PasswordProblem(r.Password, a, common); problem != "" {
+		p.Add("password", problem)
+	}
+	return a, p.Err()
+}
+
+// CheckWithoutPassword is for people who sign in with another site.
+func (r Registration) CheckWithoutPassword(now time.Time) (Account, error) {
+	a, p := r.check(now)
+	return a, p.Err()
+}
+
+func (r Registration) check(now time.Time) (Account, Problems) {
 	a := Account{
 		Username:  strings.TrimSpace(r.Username),
 		Email:     strings.TrimSpace(r.Email),
@@ -62,11 +76,30 @@ func (r Registration) Check(now time.Time, common func(string) bool) (Account, e
 		p.Add("birthDate", "You must be 18 or older to join Matchy.")
 	}
 	a.BirthDate = birth
+	return a, p
+}
 
-	if problem := PasswordProblem(r.Password, a, common); problem != "" {
-		p.Add("password", problem)
+// Identity is who another site says somebody is.
+type Identity struct {
+	Provider, Subject   string
+	Email               string
+	EmailVerified       bool
+	FirstName, LastName string
+}
+
+// TidyName keeps what our rules allow of a name from elsewhere. It only fills
+// in a form, where its owner can still correct it.
+func TidyName(name string) string {
+	name = strings.TrimSpace(strings.Map(func(r rune) rune {
+		if unicode.IsLetter(r) || unicode.IsMark(r) || strings.ContainsRune(" '’-.", r) {
+			return r
+		}
+		return -1
+	}, strings.ToValidUTF8(name, "")))
+	if runes := []rune(name); len(runes) > 50 {
+		name = strings.TrimSpace(string(runes[:50]))
 	}
-	return a, p.Err()
+	return name
 }
 
 // ValidUsername reports whether a username has the allowed form.

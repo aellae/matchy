@@ -9,6 +9,10 @@ x-app: &app
     BASE_URL: ${BASE_URL:-http://localhost:3042}
     LOG_LEVEL: ${LOG_LEVEL:-info}
     UPLOAD_DIR: /data/uploads
+    OAUTH_42_ID: ${OAUTH_42_ID:-}
+    OAUTH_42_SECRET: ${OAUTH_42_SECRET:-}
+    OAUTH_GOOGLE_ID: ${OAUTH_GOOGLE_ID:-}
+    OAUTH_GOOGLE_SECRET: ${OAUTH_GOOGLE_SECRET:-}
     # Without settings of your own, emails go to the mail catcher.
     SMTP_HOST: ${DOCKER_SMTP_HOST:-mail}
     SMTP_PORT: ${DOCKER_SMTP_PORT:-1025}

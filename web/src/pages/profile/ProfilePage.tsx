@@ -8,6 +8,7 @@ import { AboutCard } from './AboutCard'
 import { AccountCard } from './AccountCard'
 import { BlockedCard } from './BlockedCard'
 import { LocationCard } from './LocationCard'
+import { LoginsCard } from './LoginsCard'
 import { PhotosCard } from './PhotosCard'
 
 /** Each card saves its own part and hands back the profile as the server has it. */
@@ -76,6 +77,7 @@ export function ProfilePage() {
       <AboutCard {...card} />
       <LocationCard {...card} />
       <AccountCard {...card} />
+      <LoginsCard />
       <BlockedCard />
     </div>
   )

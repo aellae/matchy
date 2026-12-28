@@ -27,6 +27,10 @@ type Config struct {
 	// all come from one address.
 	RateLimitScale int
 
+	// Without an id and a secret, people can't sign in with that site.
+	FortyTwoID, FortyTwoSecret, GoogleID, GoogleSecret string
+	FortyTwoURL                                        string
+
 	SMTPHost, SMTPUser, SMTPPass string
 	SMTPPort                     int
 	MailFrom                     mail.Address
@@ -45,6 +49,9 @@ func Load(getenv func(string) string) (Config, error) {
 		DatabaseURL: get("DATABASE_URL", ""),
 		WebDir:      get("WEB_DIR", "web/dist"),
 		UploadDir:   get("UPLOAD_DIR", "data/uploads"),
+		FortyTwoID:  get("OAUTH_42_ID", ""), FortyTwoSecret: get("OAUTH_42_SECRET", ""),
+		GoogleID: get("OAUTH_GOOGLE_ID", ""), GoogleSecret: get("OAUTH_GOOGLE_SECRET", ""),
+		FortyTwoURL: strings.TrimRight(get("OAUTH_42_URL", "https://api.intra.42.fr"), "/"),
 		SMTPHost:    get("SMTP_HOST", "localhost"),
 		SMTPUser:    get("SMTP_USER", ""),
 		SMTPPass:    get("SMTP_PASS", ""),

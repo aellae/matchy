@@ -25,6 +25,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     () => ({
       user,
       signIn: async (username: string, password: string) => accept(await accounts.signIn(username, password)),
+      enter: accept,
       signOut: async () => {
         await accounts.signOut()
         accept({ user: null, csrfToken: '' })

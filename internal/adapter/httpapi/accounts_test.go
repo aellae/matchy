@@ -105,7 +105,7 @@ func newSite(t *testing.T) *site {
 			t.Fatal(err)
 		}
 	}
-	s.h = New(Options{Profiles: profiles, People: people, Hub: hub, Chats: &usecase.Chats{Store: postgres.Chats{Pool: pool}, People: people}, Log: log, BaseURL: testURL, Accounts: accounts,
+	s.h = New(Options{Profiles: profiles, People: people, Hub: hub, Logins: &usecase.Logins{Store: postgres.Logins{Pool: pool}, Accounts: accounts, OAuth: s.fortyTwo()}, Chats: &usecase.Chats{Store: postgres.Chats{Pool: pool}, People: people}, Log: log, BaseURL: testURL, Accounts: accounts,
 		Now: clock, Ping: pool.Ping, Web: fstest.MapFS{}})
 	s.count = func(query string, args ...any) int {
 		t.Helper()

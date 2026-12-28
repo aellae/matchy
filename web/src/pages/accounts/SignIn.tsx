@@ -1,3 +1,5 @@
+import { useSearchParams } from 'react-router'
+import { oauthProblem } from '../../api/oauth'
 import { Button } from '../../components/Button'
 import { Field } from '../../components/Field'
 import { Notice } from '../../components/Notice'
@@ -6,12 +8,16 @@ import { TextLink } from '../../components/TextLink'
 import { useForm } from '../../forms/useForm'
 import { useSession } from '../../session/session'
 import { FormPage } from './FormPage'
+import { OtherSites } from './OtherSites'
 
 export function SignIn() {
+  const [query] = useSearchParams()
+  const returned = oauthProblem(query.get('problem'))
   const { signIn } = useSession()
   const { busy, error, onSubmit } = useForm((values) => signIn(values.username ?? '', values.password ?? ''))
   return (
     <FormPage title="Welcome back" pose="hop">
+      {returned && !error && <Notice kind="problem">{returned}</Notice>}
       {error && (
         <Notice kind="problem">
           {error.message}
@@ -38,6 +44,7 @@ export function SignIn() {
           {busy ? 'Signing in…' : 'Sign in'}
         </Button>
       </form>
+      <OtherSites />
       <p>
         <TextLink to="/forgotten">Forgot your password?</TextLink>
       </p>

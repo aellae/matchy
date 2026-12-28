@@ -186,6 +186,9 @@ The two fills and two line colours are the exact paint values from the Procreate
 ## Bonus notes
 
 - **OAuth:** 42 and Google only. Authorization code flow with `state`, plus PKCE where the provider supports it. Never link to an existing account just because the email matches: the user signs in first, then links it in settings. A new user still chooses a username and completes the profile.
+  - The state of a sign-in is in the short-lived `matchy_oauth` cookie. Someone new gets a token in `/welcome#token` and has no account until they finish that page.
+  - Such an account may have no password. Never let the last way in be removed.
+  - `e2e/forty-two.ts` plays 42 in the browser tests. `OAUTH_42_URL` exists only for that.
 - **Gallery:** the browser sends crop, rotation and filter as numbers and the server validates and applies them in Go. Dragging always has a button alternative for keyboards and phones.
 - **Map:** separate consent from GPS, off by default. Shift each point by a fixed random offset saved per user: a new offset each time could be averaged away. Blocks and preferences apply here too. Map tiles come from another host, so allow only that host in the CSP, and show its attribution.
 - **Calls:** WebRTC between the two browsers, with our WebSocket only for signalling. Relay a signal only between matches, and end the call if the match ends. Ask for camera and microphone when a call starts or is accepted, never earlier. A direct call shows each side's IP address to the other: say so before the first call.

@@ -13,11 +13,15 @@ export default defineConfig({
     { name: 'firefox', use: devices['Desktop Firefox'] },
     { name: 'firefox-phone', use: { ...devices['Desktop Firefox'], viewport: phone } },
   ],
-  webServer: {
+  webServer: [{
     command: './tmp/api-e2e serve',
     cwd: '..',
     url: 'http://localhost:3142/api/health',
     reuseExistingServer: false,
     gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
-  },
+  }, {
+    command: 'node forty-two.ts',
+    url: 'http://localhost:3143/health',
+    reuseExistingServer: false,
+  }],
 })

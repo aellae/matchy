@@ -36,23 +36,31 @@ var errNoAccount = domain.NewError(domain.KindNotFound, "This account does not e
 // Create implements port.Accounts.
 func (s Accounts) Create(ctx context.Context, a domain.Account, confirm port.Secret) error {
 	err := pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `DELETE FROM users WHERE email = $1 AND confirmed_at IS NULL`, a.Email); err != nil {
-			return err
-		}
-		var id string
-		err := tx.QueryRow(ctx, `
-			INSERT INTO users (username, email, first_name, last_name, birth_date, password_hash)
-			VALUES ($1, $2, $3, $4, $5, $6) RETURNING id::text`,
-			a.Username, a.Email, a.FirstName, a.LastName, a.BirthDate, a.PasswordHash).Scan(&id)
+		id, err := insertAccount(ctx, tx, a)
 		if err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO profiles (user_id) VALUES ($1)`, id); err != nil {
 			return err
 		}
 		return replaceLink(ctx, tx, id, port.PurposeConfirm, confirm)
 	})
 	return taken(err)
+}
+
+// insertAccount adds an account with an empty profile. It replaces one with the
+// same email that nobody confirmed.
+func insertAccount(ctx context.Context, tx pgx.Tx, a domain.Account) (string, error) {
+	if _, err := tx.Exec(ctx, `DELETE FROM users WHERE email = $1 AND confirmed_at IS NULL`, a.Email); err != nil {
+		return "", err
+	}
+	var id string
+	err := tx.QueryRow(ctx, `
+		INSERT INTO users (username, email, first_name, last_name, birth_date, password_hash)
+		VALUES ($1, $2, $3, $4, $5, $6) RETURNING id::text`,
+		a.Username, a.Email, a.FirstName, a.LastName, a.BirthDate, a.PasswordHash).Scan(&id)
+	if err != nil {
+		return "", err
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO profiles (user_id) VALUES ($1)`, id)
+	return id, err
 }
 
 // taken recognises the errors of a username or email that is already in use.
@@ -168,6 +176,9 @@ func (s Accounts) RemoveExpired(ctx context.Context, now, unconfirmedSince time.
 			return err
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM email_tokens WHERE expires_at <= $1`, now); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM oauth_signups WHERE expires_at <= $1`, now); err != nil {
 			return err
 		}
 		_, err := tx.Exec(ctx, `DELETE FROM users WHERE confirmed_at IS NULL AND created_at < $1`, unconfirmedSince)
