@@ -62,8 +62,22 @@ type server struct {
 // New builds the complete HTTP handler.
 func New(o Options) http.Handler {
 	s := &server{
-		log: o.Log, baseURL: o.BaseURL, https: strings.HasPrefix(o.BaseURL, "https://"),
-		accounts: o.Accounts, profiles: o.Profiles, people: o.People, hub: o.Hub, chats: o.Chats, calls: o.Calls, dates: o.Dates, logins: o.Logins, now: o.Now, limits: newLimits(o.Now, max(o.RateLimitScale, 1)), web: o.Web, ping: o.Ping, mux: http.NewServeMux(),
+		log:      o.Log,
+		baseURL:  o.BaseURL,
+		https:    strings.HasPrefix(o.BaseURL, "https://"),
+		accounts: o.Accounts,
+		profiles: o.Profiles,
+		people:   o.People,
+		hub:      o.Hub,
+		chats:    o.Chats,
+		calls:    o.Calls,
+		dates:    o.Dates,
+		logins:   o.Logins,
+		now:      o.Now,
+		limits:   newLimits(o.Now, max(o.RateLimitScale, 1)),
+		web:      o.Web,
+		ping:     o.Ping,
+		mux:      http.NewServeMux(),
 	}
 	for pattern, h := range map[string]handler{
 		"GET /api/health":                 s.health,

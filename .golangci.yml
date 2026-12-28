@@ -27,6 +27,13 @@ linters:
           files: ["**/*.go", "!**/internal/adapter/postgres/**", "!**/cmd/**"]
           deny:
             - { pkg: github.com/jackc/pgx, desc: only the postgres adapter talks to the database }
+            - { pkg: database/sql, desc: only the postgres adapter talks to the database }
+        # Tools that the adapters use. They must not depend on what uses them.
+        platform:
+          files: ["**/internal/platform/**", "!$test"]
+          deny:
+            - { pkg: matchy/internal/adapter, desc: platform packages don't know the adapters }
+            - { pkg: matchy/internal/usecase, desc: platform packages don't know the use cases }
 
 formatters:
   enable: [gofmt]

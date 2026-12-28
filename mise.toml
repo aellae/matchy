@@ -106,3 +106,8 @@ run = ["golangci-lint run", "npm --prefix web run lint", "npm --prefix web run t
 description = "Browser tests in Chrome and Firefox, on their own database"
 depends = ["db", "build", "deps:e2e"]
 run = "./e2e/run.sh"
+
+[tasks.check]
+description = "Everything that must pass before a step is done: lint, test, e2e"
+# One after the other, the quickest first. The first failure stops it.
+run = [{ task = "lint" }, { task = "test" }, { task = "e2e" }]

@@ -14,6 +14,8 @@ const phone = { width: 375, height: 740 }
 export default defineConfig({
   testDir: 'tests',
   forbidOnly: !!process.env.CI,
+  // More browsers at once slow each other down until tests run out of time.
+  workers: 2,
   reporter: 'list',
   use: { baseURL: 'http://localhost:3142', trace: 'retain-on-failure' },
   projects: [

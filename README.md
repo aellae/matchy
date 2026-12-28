@@ -89,6 +89,7 @@ Without mise, `docker compose up --build` starts the same stack.
 | `mise run e2e` | Browser tests in Chrome and Firefox |
 | `mise run art` | Cuts the pictures the client uses out of the painted frames |
 | `mise run lint` | golangci-lint, ESLint and type checks |
+| `mise run check` | `lint`, `test` and `e2e`, one after the other. Run it before calling a step done |
 
 Demo profiles use portraits made from ten painted mochi, never photos of real people. They live around 21 cities, mostly ones with a 42 campus, and have already visited and squished each other. Their shared password is `two mochi one heart`. Because it is public, the seed refuses to run when `BASE_URL` starts with `https`.
 
@@ -150,7 +151,7 @@ flowchart LR
 ### Layout
 
 ```
-cmd/api/              server entry point
+cmd/api/              server entry point; wire.go connects all the parts
 cmd/seed/             demo profiles
 internal/domain/      types and pure rules: matching, fame, validation
 internal/domain/port/ interfaces the use cases need: storage, mail, pictures, clock
