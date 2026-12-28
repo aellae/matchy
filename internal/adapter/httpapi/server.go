@@ -143,7 +143,7 @@ func New(o Options) http.Handler {
 		"POST /api/dates/{username}":           s.signedIn(s.proposeDate),
 		"PUT /api/dates/{username}/{id}":       s.signedIn(s.moveDate),
 		"POST /api/dates/{username}/{id}":      s.signedIn(s.answerDate),
-		"GET /api/live":                        s.signedIn(s.live),
+		"GET /api/live":                        s.live,
 	} {
 		s.mux.Handle(pattern, s.handle(h))
 	}

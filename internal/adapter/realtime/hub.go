@@ -25,6 +25,9 @@ const (
 	writeTimeout = 10 * time.Second
 	// grace keeps someone online while a page reloads.
 	grace = 5 * time.Second
+	// signedOut tells a page that its session is over. The client knows the
+	// number too, in socket.ts. 4000 to 4999 are free for applications.
+	signedOut websocket.StatusCode = 4401
 )
 
 // Options is what the hub needs from outside.
@@ -80,6 +83,11 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, accountID string, se
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
 	p := &page{session: session, queue: make(chan []byte, queueLength), end: cancel}
+	hello, err := h.Encode(port.Event{Kind: port.EventConnected})
+	if err != nil {
+		return err
+	}
+	p.queue <- hello // Before anyone can send to this page, so it comes first.
 	if err := h.add(accountID, p); err != nil {
 		return err
 	}
@@ -113,6 +121,16 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, accountID string, se
 			}
 		}
 	}
+}
+
+// Refuse tells a page without a session that it has none, and hangs up. The page
+// is never added to the hub, so nothing else can reach it.
+func (h *Hub) Refuse(w http.ResponseWriter, r *http.Request) {
+	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{OriginPatterns: []string{h.host}})
+	if err != nil {
+		return // Accept has already answered.
+	}
+	_ = conn.Close(signedOut, "")
 }
 
 func within(ctx context.Context, do func(context.Context) error) error {

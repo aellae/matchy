@@ -327,16 +327,45 @@ func TestLive(t *testing.T) {
 		t.Error("a short pause must not look like leaving")
 	}
 
-	for name, header := range map[string]http.Header{
-		"another site": {"Origin": {"https://evil.example"}, "Cookie": {"__Host-matchy_session=" + anna.cookie}},
-		"nobody":       {"Origin": {testURL}},
-	} {
-		_, res, err := websocket.Dial(context.Background(), web.URL+"/api/live", &websocket.DialOptions{HTTPHeader: header})
-		if res != nil && res.Body != nil {
+	dial := func(header http.Header) (*websocket.Conn, int, error) {
+		conn, res, err := websocket.Dial(context.Background(), web.URL+"/api/live", &websocket.DialOptions{HTTPHeader: header})
+		if res == nil {
+			return conn, 0, err
+		}
+		if res.Body != nil {
 			_ = res.Body.Close()
 		}
-		if err == nil || res == nil || res.StatusCode < 401 || res.StatusCode > 403 {
-			t.Errorf("%s got in: %v", name, res)
+		return conn, res.StatusCode, err
+	}
+	for name, header := range map[string]http.Header{
+		"another site":             {"Origin": {"https://evil.example"}, "Cookie": {"__Host-matchy_session=" + anna.cookie}},
+		"another site, signed out": {"Origin": {"https://evil.example"}},
+	} {
+		if _, status, err := dial(header); err == nil || status != 403 {
+			t.Errorf("%s got in: %d", name, status)
 		}
+	}
+
+	// Without a session the line closes at once, before any event. A 401 would
+	// print an error in the browser.
+	signedOut := anna.cookie
+	anna.want(204, "DELETE", "/api/session", nil)
+	for name, header := range map[string]http.Header{
+		"nobody":            {"Origin": {testURL}},
+		"an ended session":  {"Origin": {testURL}, "Cookie": {"__Host-matchy_session=" + signedOut}},
+		"an invented token": {"Origin": {testURL}, "Cookie": {"__Host-matchy_session=invented"}},
+	} {
+		conn, _, err := dial(header)
+		if err != nil {
+			t.Errorf("%s: %v", name, err)
+			continue
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		_, data, err := conn.Read(ctx)
+		cancel()
+		if websocket.CloseStatus(err) != 4401 {
+			t.Errorf("%s got %q, %v", name, data, err)
+		}
+		_ = conn.CloseNow()
 	}
 }

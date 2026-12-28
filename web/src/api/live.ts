@@ -26,7 +26,7 @@ export type LiveEvent =
   | { kind: 'typing'; username: string }
   /** Something about this person changed. Without a name: something of your own. */
   | { kind: 'changed'; username: string }
-  /** Sent by the client itself after a pause: events may have been missed. */
+  /** The first event on every line. After a pause, events may have been missed. */
   | { kind: 'connected'; username: '' }
 
 /** Calls and typing pass by without changing anything that a page could load. */

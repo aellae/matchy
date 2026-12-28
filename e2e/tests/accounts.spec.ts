@@ -115,3 +115,12 @@ test('signing in leads to the page that asked for it', async ({ page }) => {
   await fill()
   await expect(page).toHaveURL('/')
 })
+
+test('a page notices that its session ended elsewhere, with a clean console', async ({ page }) => {
+  await enter(page, newName())
+  // Outside the page, like another tab that shares the cookie.
+  const { csrfToken } = await (await page.request.get('/api/session')).json()
+  const headers = { 'X-CSRF-Token': csrfToken as string, Origin: 'http://localhost:3142' }
+  expect((await page.request.delete('/api/session', { headers })).ok()).toBe(true)
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeHidden()
+})

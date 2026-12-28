@@ -66,6 +66,9 @@ type EventKind string
 // The events that reach a browser while it is open.
 const (
 	EventNotification EventKind = "notification"
+	// EventConnected is the first event of every page: from now on it hears
+	// everything.
+	EventConnected EventKind = "connected"
 	// EventChanged means that something about Username is different now.
 	EventChanged EventKind = "changed"
 	// EventMessage carries a message of the chat with Username.

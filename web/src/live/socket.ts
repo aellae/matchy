@@ -1,6 +1,9 @@
+import { SESSION_CHANGED } from '../api/client'
 import type { LiveEvent } from '../api/live'
 
 const longest = 8000
+/** The server closes with this when nobody is signed in. The same as in hub.go. */
+const signedOut = 4401
 
 /** How long to wait before the next attempt: longer each time, and never quite the same. */
 export const pause = (attempt: number, random = Math.random()) =>
@@ -27,16 +30,21 @@ export function connect(onEvent: (event: LiveEvent) => void): () => void {
     const mine = new WebSocket(address)
     socket = mine
     mine.onopen = () => {
-      if (socket !== mine) return mine.close()
-      attempt = 0
-      onEvent({ kind: 'connected', username: '' })
+      if (socket !== mine) mine.close()
     }
     mine.onmessage = ({ data }) => {
-      if (socket === mine) onEvent(JSON.parse(String(data)) as LiveEvent)
+      if (socket !== mine) return
+      const event = JSON.parse(String(data)) as LiveEvent
+      // Not when the line opens: the server may still say that nobody is signed in.
+      if (event.kind === 'connected') attempt = 0
+      onEvent(event)
     }
-    mine.onclose = () => {
+    mine.onclose = ({ code }) => {
       if (socket !== mine) return
       socket = null
+      // Keeps trying even then: if it turns out somebody is signed in, the line
+      // is needed, and if not, the provider stops it.
+      if (code === signedOut) window.dispatchEvent(new Event(SESSION_CHANGED))
       timer = setTimeout(open, pause(attempt++))
     }
   }

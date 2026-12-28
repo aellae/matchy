@@ -132,11 +132,27 @@ func (s *server) unread(w http.ResponseWriter, r *http.Request, a domain.Account
 
 // live turns the request into a WebSocket. Browsers don't apply their usual
 // rules between sites to these, so the origin is checked here.
-func (s *server) live(w http.ResponseWriter, r *http.Request, a domain.Account) error {
+//
+// Without a session the page is told so over the socket, not with a 401: a
+// browser prints that as an error, and a page can't always avoid it. Someone may
+// sign out while the handshake is on its way.
+func (s *server) live(w http.ResponseWriter, r *http.Request) error {
 	if r.Header.Get("Origin") != s.baseURL {
 		return domain.NewError(domain.KindForbidden, "Open Matchy at %s and try again.", s.baseURL)
 	}
 	token := s.sessionToken(r)
+	if token == "" {
+		s.hub.Refuse(w, r)
+		return nil
+	}
+	a, err := s.accounts.Session(r.Context(), token)
+	if domain.IsKind(err, domain.KindNotFound) {
+		s.hub.Refuse(w, r)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
 	return s.hub.Serve(w, r, a.ID, s.accounts.SessionHash(token), func(ctx context.Context) bool {
 		_, err := s.accounts.Session(ctx, token)
 		return err == nil
